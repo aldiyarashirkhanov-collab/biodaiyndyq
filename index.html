@@ -170,7 +170,7 @@ table.lb tr.me td{background:var(--mint)}
 .pset button{display:flex;flex-direction:column;align-items:flex-start;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left}
 .pset button small{color:var(--mute);font-size:13px}.pset button.on{border-color:var(--g);background:var(--mint)}
 /* ---- обновление 3: нижнее меню, карточки, олимпиады ---- */
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1.5px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);background:var(--bg);border-top:1.5px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:600;min-height:52px;justify-content:center}
 .bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .bnav a.on{color:var(--g);background:var(--mint)}
@@ -205,6 +205,28 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 @media(max-width:520px){.show-s{display:inline}}
 .seg.tabs4{display:grid;grid-template-columns:repeat(4,1fr)}.seg.tabs4 button{padding:8px 2px;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rl .li .grow{flex:1 1 220px}
+
+/* ===== Журнал ошибок ===== */
+.bnav a{font-size:10.5px;letter-spacing:-.2px;padding:6px 0}.bnav a>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nic{position:relative;display:inline-flex}
+.nbadge{position:absolute;top:-5px;right:-11px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font:700 11px/18px "Golos Text",sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.nbadge[hidden]{display:none}
+nav.tabs a .nbadge{position:static;display:inline-block;margin-left:5px;box-shadow:none;vertical-align:1px}
+nav.tabs a .nbadge[hidden]{display:none}
+.jst{margin:14px 0 6px}.jst button{display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.2}.jst button small{font-size:12px;font-weight:500;opacity:.8}
+.jfil{display:grid;grid-template-columns:1fr 1fr;gap:10px}.jfil label{margin-top:8px}
+@media(max-width:520px){.jfil{grid-template-columns:1fr}.seg.jst{grid-template-columns:1fr 1fr}.jst button{font-size:14px}}
+.jc{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-top:14px;background:var(--bg);transition:opacity .25s}
+.jc.done{opacity:.55}
+.jc .qhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jc .qbody{margin:10px 0}
+.jc .opt{cursor:default}
+.jans{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 2px;font-size:15px}
+.jmine b{color:var(--bad)}.jright b{color:var(--ok)}
+.jc textarea{min-height:84px}
+.jfoot{margin-top:8px}.jsave.okt{color:var(--ok)}.jsave.err{color:var(--bad)}
+.jplaque{display:flex;flex-direction:column;gap:2px;margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--badbg);color:var(--ink);text-decoration:none;border:1.5px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+.jplaque b{color:var(--bad)}.jplaque small{color:var(--mute);font-size:13px}
 </style>
 </head>
 <body>
@@ -401,6 +423,8 @@ let cprog = {};           // id → {mastered, answered, correct}
 let timerId = null;
 let bookmarks = new Set();  // id вопросов в закладках
 let streaks = {};           // user_id → {streak, best}
+let journalNew = 0;         // неразобранные ошибки (значок в меню)
+let journalOn = null;       // есть ли журнал в базе (обновление 4)
 
 // Мягкий вызов: если новые таблицы/функции ещё не созданы в базе — не ломаем сайт
 async function soft(p, def) { try { const r = await p; if (r && r.error) throw r.error; return r && 'data' in r ? r.data : r; } catch (e) { console.warn(e); return def; } }
@@ -466,6 +490,7 @@ const qLabel = q => q.chapter_id > 1000 ? `тур, № ${q.num}` : `гл. ${q.ch
 
 // ================== Каркас ==================
 const NAV = [['home', 'Тесты', '<path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/>'],
+  ['journal', 'Ошибки', '<path d="M6 3h10l3 3v15H6z"/><path d="M9.5 10.5l5 5M14.5 10.5l-5 5"/>'],
   ['cards', 'Карточки', '<rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/>'],
   ['olymp', 'Олимпиады', '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>'],
   ['rating', 'Рейтинг', '<path d="M5 20V12M12 20V5M19 20v-6"/>'],
@@ -473,10 +498,18 @@ const NAV = [['home', 'Тесты', '<path d="M5 4h10l4 4v12H5z"/><path d="M9 12
 function shell(active, inner) {
   app.innerHTML = `<header class="top"><div class="wrap">
     <a class="logo" href="#home"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><ellipse cx="15" cy="15" rx="13" ry="11" fill="#2fbf8a"/><ellipse cx="15" cy="15" rx="13" ry="11" fill="none" stroke="#bff0db" stroke-width="1.5"/><circle cx="17" cy="13" r="4.2" fill="#0b3d2f"/><circle cx="18" cy="12" r="1.4" fill="#ff6b4a"/><path d="M6 19c3-2 5 1 8-1" stroke="#0b3d2f" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>Тестбанк Кэмпбелла</span></a>
-    <nav class="tabs">${NAV.map(([k, t]) => `<a href="#${k}" class="${k === active ? 'on' : ''}">${t}</a>`).join('')}${me?.is_admin ? `<a href="#admin" class="adm ${active === 'admin' ? 'on' : ''}">Админ</a>` : ''}</nav>
+    <nav class="tabs">${NAV.map(([k, t]) => `<a href="#${k}" class="${k === active ? 'on' : ''}">${t}${k === 'journal' ? jBadge() : ''}</a>`).join('')}${me?.is_admin ? `<a href="#admin" class="adm ${active === 'admin' ? 'on' : ''}">Админ</a>` : ''}</nav>
   </div></header><main><div class="wrap" id="view">${inner}</div></main>
-  <nav class="bnav" aria-label="Разделы">${NAV.map(([k, t, ic]) => `<a href="#${k}" class="${k === active ? 'on' : ''}" ${k === active ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${t}</span></a>`).join('')}</nav>`;
+  <nav class="bnav" aria-label="Разделы">${NAV.map(([k, t, ic]) => `<a href="#${k}" class="${k === active ? 'on' : ''}" ${k === active ? 'aria-current="page"' : ''}><span class="nic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${k === 'journal' ? jBadge() : ''}</span><span>${t}</span></a>`).join('')}</nav>`;
   return $('#view');
+}
+const jBadge = () => `<i class="nbadge" data-jb ${journalNew ? '' : 'hidden'} aria-label="неразобранных ошибок: ${journalNew}">${journalNew > 99 ? '99+' : journalNew}</i>`;
+async function refreshJournalBadge() {
+  const rows = await soft(sb.rpc('my_journal_counts'), null);
+  journalOn = rows != null;
+  journalNew = (rows || []).filter(r => r.status === 'new').reduce((s, r) => s + Number(r.n), 0);
+  $$('[data-jb]').forEach(b => { b.hidden = !journalNew; b.textContent = journalNew > 99 ? '99+' : journalNew; b.setAttribute('aria-label', 'неразобранных ошибок: ' + journalNew); });
+  return rows;
 }
 const loading = () => `<div class="empty"><span class="spin"></span></div>`;
 function fail(view, e) { console.error(e); view.innerHTML = `<div class="empty">Ошибка: ${esc(e.message || e)}<br><br><button class="btn sec" onclick="location.reload()">Обновить</button></div>`; }
@@ -554,7 +587,7 @@ async function homeView() {
       <button class="act" id="exam"><span class="ai">⏱</span><b>Режим олимпиады</b><small>случайные вопросы на время, ответы — в конце</small></button>
       <button class="act" id="mix"><span class="ai">⤨</span><b>Микс по главам</b><small>случайные вопросы без таймера</small></button>
       <button class="act" id="bmk"><span class="ai">★</span><b>Закладки</b><small>${bookmarks.size ? `${bookmarks.size} ${plural(bookmarks.size, 'вопрос', 'вопроса', 'вопросов')}` : 'отмечай сложные вопросы звёздочкой'}</small></button>
-      <button class="act" id="mist"><span class="ai">✗</span><b>Мои ошибки</b><small>всё, что сейчас решено неверно</small></button></div>
+      <button class="act ${journalNew ? 'hot' : ''}" id="mist"><span class="ai">✗</span><b>Журнал ошибок</b><small>${journalNew ? `${journalNew} ${plural(journalNew, 'неразобранная ошибка', 'неразобранные ошибки', 'неразобранных ошибок')}` : 'разбор ошибок, заметки и перерешивание'}</small></button></div>
       <div class="grid">${chapters.map(c => {
         const s = cstats[c.id] || { questions: 0, with_answers: 0 }, p = cprog[c.id] || { mastered: 0 };
         const avail = Number(s.with_answers), pct = avail ? Math.min(100, Math.round(100 * p.mastered / avail)) : 0;
@@ -569,7 +602,7 @@ async function homeView() {
     $('#exam').onclick = () => mixDialog(true);
     $('#rev').onclick = () => startTest({ mode: 'review', chapterIds: allChapters.map(c => c.id), count: 0, title: 'Повторение на сегодня', next: rsum?.next_due });
     $('#bmk').onclick = () => startTest({ mode: 'bookmarks', chapterIds: allChapters.map(c => c.id), count: 0, title: 'Закладки' });
-    $('#mist').onclick = () => startTest({ mode: 'mistakes', chapterIds: allChapters.map(c => c.id), count: 30, title: 'Работа над ошибками' });
+    $('#mist').onclick = () => { location.hash = '#journal'; };
   } catch (e) { fail(view, e); }
 }
 
@@ -580,13 +613,14 @@ function chapterDialog(id) {
     <p class="muted small">Вопросов с ответами: ${n}${Number(s.questions) > n ? ` (ещё ${s.questions - n} без ключа)` : ''}</p>
     <div class="opts"><button class="btn" data-k="full">Весь тест — ${n} ${plural(n, 'вопрос', 'вопроса', 'вопросов')}</button>
     ${sizes.map(x => `<button class="btn sec" data-k="${x}">${x} случайных</button>`).join('')}
-    <button class="btn ghost" data-k="mist">Только мои ошибки в этой главе</button></div>
+    <button class="btn ghost" data-k="mist">Перерешать мои ошибки в этой главе</button><a class="btn ghost" href="#journal?ch=${id}&st=all" data-k="jr">Журнал ошибок этой главы</a></div>
     <h3 style="margin:20px 0 6px">Мои результаты по темам</h3><div id="tp">${loading()}</div>`, (d, close) => {
     soft(sb.rpc('my_topic_stats', { p_chapter: id }), null).then(rows => { const el = $('#tp', d); if (el) el.innerHTML = topicList(rows, false); });
     $$('[data-k]', d).forEach(b => b.onclick = () => {
       close(); const k = b.dataset.k;
       if (k === 'full') startTest({ mode: 'chapter', chapterIds: [id], count: 0, title: chTitle(id) });
-      else if (k === 'mist') startTest({ mode: 'mistakes', chapterIds: [id], count: 0, title: `Ошибки · ${chTitle(id)}` });
+      else if (k === 'jr') return;
+      else if (k === 'mist') startTest({ mode: 'journal', jStatus: 'open', chapterIds: [id], count: 0, title: `Перерешать ошибки · ${chTitle(id)}` });
       else startTest({ mode: 'random', chapterIds: [id], count: +k, title: `${chTitle(id)} · ${k} случайных` });
     });
   });
@@ -633,7 +667,7 @@ function topicList(rows, withChapter) {
 
 // ================== Тест ==================
 const testKey = () => 'tb_test_' + me.id;
-async function startTest({ mode, chapterIds, count, title, limitSec, next }) {
+async function startTest({ mode, chapterIds, count, title, limitSec, next, jStatus }) {
   const view = shell(mode === 'tour' ? 'olymp' : 'home', loading());
   try {
     let ids = await rpc('answerable_questions', { p_chapters: chapterIds });
@@ -641,6 +675,12 @@ async function startTest({ mode, chapterIds, count, title, limitSec, next }) {
       const wrong = new Set((await rpc('my_mistakes', { p_chapter: chapterIds.length === 1 ? chapterIds[0] : null })).map(Number));
       ids = ids.filter(i => wrong.has(Number(i)));
       if (!ids.length) { view.innerHTML = `<div class="empty"><h2>Ошибок нет 🎉</h2><p>Все вопросы, на которые ты отвечал, сейчас решены верно.</p><a class="btn" href="#home">К главам</a></div>`; return; }
+    }
+    if (mode === 'journal') {
+      const rows = await soft(sb.rpc('my_journal', { p_chapter: chapterIds.length === 1 ? chapterIds[0] : null, p_status: jStatus || 'open', p_sort: 'recent' }), null);
+      if (rows == null) throw new Error('Журнал ошибок ещё не включён: админ должен запустить обновление базы (migration-4.sql)');
+      const s = new Set(rows.map(r => Number(r.question_id))); ids = ids.filter(i => s.has(Number(i)));
+      if (!ids.length) { view.innerHTML = `<div class="empty"><h2>Нечего перерешивать 🎉</h2><p>В этом списке нет ошибок.</p><a class="btn" href="#journal">В журнал</a></div>`; return; }
     }
     if (mode === 'review') {
       const d = await soft(sb.rpc('my_due_reviews'), null);
@@ -730,7 +770,7 @@ function resultView({ title, qs, chosen, key, correct, total, dur, chapterId, pa
   const draw = () => {
     view.innerHTML = `<div class="card score"><svg class="ring" viewBox="0 0 130 130" aria-hidden="true"><circle cx="65" cy="65" r="${R}" fill="none" stroke="var(--line)" stroke-width="13"/><circle cx="65" cy="65" r="${R}" fill="none" stroke="${pct >= 75 ? 'var(--ok)' : pct >= 50 ? 'var(--acc)' : 'var(--bad)'}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${C * pct / 100} ${C}" transform="rotate(-90 65 65)"/><text x="65" y="73" text-anchor="middle" font-family="Unbounded" font-size="26" font-weight="600" fill="currentColor">${pct}%</text></svg>
       <div class="grow"><div class="small muted">${esc(title)}</div><div class="big">${correct} / ${total}</div><div>${msg}</div><div class="small muted">Время: ${fmtTime(dur || 0)}</div>
-      ${wrongIds.length && !past ? `<div class="small muted" style="margin-top:6px">Ошибки добавлены в повторение — вернутся завтра.</div>` : ''}
+      ${wrongIds.length && !past ? `<a class="jplaque" href="#journal?${chapterId ? 'ch=' + chapterId + '&' : ''}st=new"><b>${wrongIds.length} ${plural(wrongIds.length, 'новая ошибка', 'новые ошибки', 'новых ошибок')} → разобрать</b><small>записаны в журнал${chapterId ? ' · ' + esc(chTitle(chapterId)) : ''}; ещё вернутся в повторении завтра</small></a>` : ''}
       <div class="row" style="margin-top:12px">${wrongIds.length ? `<button class="btn" id="rw">Перерешать ошибки (${wrongIds.length})</button>` : ''}<a class="btn sec" href="${tour ? '#olymp' : '#home'}">${tour ? 'К олимпиадам' : 'К главам'}</a></div></div></div>
       <div class="row rvh" style="margin:22px 0 4px;justify-content:space-between"><h2 style="margin:0">Разбор</h2><div class="seg"><button data-f="0" class="${onlyWrong ? '' : 'on'}">Все</button><button data-f="1" class="${onlyWrong ? 'on' : ''}">Ошибки</button></div></div>
       ${qs.filter(q => !onlyWrong || chosen[q.id] !== key[q.id]).map(q => {
@@ -743,12 +783,117 @@ function resultView({ title, qs, chosen, key, correct, total, dur, chapterId, pa
     const rw = $('#rw', view);
     if (rw) rw.onclick = () => {
       const sub = qs.filter(q => wrongIds.includes(q.id));
-      store.set(testKey(), { mode: 'mistakes', title: 'Перерешивание: ' + title, chapterId: chapterId ?? null, qs: shuffle(sub.slice()), answers: {}, idx: 0, started: Date.now() });
+      store.set(testKey(), { mode: 'journal', title: 'Перерешивание: ' + title, chapterId: chapterId ?? null, qs: shuffle(sub.slice()), answers: {}, idx: 0, started: Date.now() });
       if (location.hash === '#test') testView(); else location.hash = '#test';
     };
   };
   draw(); scrollTo(0, 0);
+  if (!past) refreshJournalBadge();
 }
+
+// ================== Журнал ошибок ==================
+const J_ST = [['new', 'Неразобранные'], ['reviewed', 'Разобранные'], ['fixed', 'Исправленные'], ['all', 'Все']];
+const J_TAG = { new: ['bad', 'не разобрано'], reviewed: ['hot', 'разобрано'], fixed: ['ok', 'исправлено'] };
+const notePending = new Map(); // question_id → {timer, val, el}
+async function saveNote(qid, val, el) {
+  const st = el && el.closest('.jc')?.querySelector('.jsave');
+  if (st) { st.textContent = 'Сохраняю…'; st.className = 'jsave small muted'; }
+  const { error } = await sb.rpc('save_mistake_note', { p_question: qid, p_note: val, p_status: null });
+  if (st) { st.textContent = error ? 'Не сохранилось — проверь интернет' : 'Сохранено ✓'; st.className = 'jsave small ' + (error ? 'err' : 'okt'); }
+  return !error;
+}
+function flushNotes() { for (const [qid, p] of notePending) { clearTimeout(p.timer); saveNote(qid, p.val, null); } notePending.clear(); }
+addEventListener('pagehide', flushNotes);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNotes(); });
+
+async function journalView(params) {
+  const view = shell('journal', loading());
+  const f = Object.assign({ st: 'new', ch: '', sort: 'recent' }, store.get('tb_jf') || {});
+  if (params.has('st')) f.st = params.get('st');
+  if (params.has('ch')) f.ch = params.get('ch');
+  if (!J_ST.some(([k]) => k === f.st)) f.st = 'new';
+  store.set('tb_jf', f);
+  try {
+    if (!allChapters.length) await loadChapters();
+    const counts = await refreshJournalBadge();
+    if (counts == null) { view.innerHTML = `<h1>Журнал ошибок</h1><div class="empty">Журнал включится, когда админ запустит обновление базы (migration-4.sql).</div>`; return; }
+    const cnt = (st, ch) => counts.filter(r => (st === 'all' || r.status === st) && (!ch || r.chapter_id === +ch)).reduce((s, r) => s + Number(r.n), 0);
+    const chs = [...new Set(counts.map(r => r.chapter_id))].sort((a, b) => a - b);
+    if (f.ch && !chs.includes(+f.ch)) f.ch = '';
+    const rows = await rpc('my_journal', { p_chapter: f.ch ? +f.ch : null, p_status: f.st, p_sort: f.sort });
+    const total = cnt('all');
+    let shown = 0; const PAGE = 25;
+    view.innerHTML = `<h1>Журнал ошибок</h1>
+      <p class="muted" style="margin-top:-4px">${total ? `${cnt('new')} не разобрано · ${cnt('reviewed')} разобрано · ${cnt('fixed')} исправлено` : 'Пока пусто: ошибки из тестов будут появляться здесь сами.'}</p>
+      <div class="seg tabs4 jst" role="tablist">${J_ST.map(([k, t]) => `<button data-st="${k}" class="${k === f.st ? 'on' : ''}" role="tab" aria-selected="${k === f.st}">${t}<small>${cnt(k, f.ch)}</small></button>`).join('')}</div>
+      <div class="jfil"><div><label for="jch">Глава</label><select id="jch"><option value="">Все главы (${cnt(f.st)})</option>${chs.map(c => `<option value="${c}" ${String(c) === String(f.ch) ? 'selected' : ''}>${esc(chTitle(c))} (${cnt(f.st, c)})</option>`).join('')}</select></div>
+        <div><label for="jso">Сортировка</label><select id="jso"><option value="recent" ${f.sort === 'recent' ? 'selected' : ''}>Новые сначала</option><option value="count" ${f.sort === 'count' ? 'selected' : ''}>Чаще ошибаюсь</option></select></div></div>
+      ${rows.some(r => r.answer) ? `<button class="btn full" id="jre" style="margin:14px 0 4px">↻ Перерешать эти ошибки (${rows.filter(r => r.answer).length})</button>
+        <p class="small muted" style="margin:0 0 6px">Верно → «исправлено», неверно → снова «не разобрано» и +1 к счётчику.</p>` : ''}
+      <div id="jl"></div><div id="jmore"></div>`;
+    const setF = ch => { Object.assign(f, ch); store.set('tb_jf', f); location.hash === '#journal' ? journalView(new URLSearchParams()) : (location.hash = '#journal'); };
+    $$('[data-st]', view).forEach(b => b.onclick = () => setF({ st: b.dataset.st }));
+    $('#jch', view).onchange = e => setF({ ch: e.target.value });
+    $('#jso', view).onchange = e => setF({ sort: e.target.value });
+    const jre = $('#jre', view);
+    if (jre) jre.onclick = () => startTest({ mode: 'journal', jStatus: f.st, chapterIds: f.ch ? [+f.ch] : allChapters.map(c => c.id), count: 0,
+      title: `Перерешать ошибки · ${f.ch ? chTitle(+f.ch) : 'все главы'} · ${J_ST.find(([k]) => k === f.st)[1].toLowerCase()}` });
+    const list = $('#jl', view);
+    if (!rows.length) { list.innerHTML = `<div class="empty">${total ? 'В этом фильтре ничего нет.' : ''}${f.st === 'new' && total ? ' Все ошибки разобраны 🎉' : ''}</div>`; return; }
+    const card = r => {
+      const [tc, tt] = J_TAG[r.status] || J_TAG.new;
+      const mine = r.my_answer || '';
+      return `<article class="jc" data-q="${r.question_id}">
+        <div class="qhead">${qLabel(r)} <span class="tag ${tc}" data-tag>${tt}</span>${qTools({ id: r.question_id })}</div>
+        <div class="small muted">ошибся ${r.times_wrong} ${plural(r.times_wrong, 'раз', 'раза', 'раз')}${r.last_wrong_at ? ' · последний раз ' + new Date(r.last_wrong_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</div>
+        <div class="qbody">${lazyImg(clean(r.body))}</div>
+        <div class="optl">${(r.options || []).map(o => `<div class="opt ${o.l === r.answer ? 'ok' : o.l === mine ? 'bad' : ''}"><span class="L">${o.l}</span><span>${lazyImg(clean(o.h))}</span></div>`).join('')}</div>
+        <div class="jans"><span class="jmine">Мой ответ: <b>${mine ? esc(mine) : 'нет ответа'}</b></span><span class="jright">Правильный: <b>${esc(r.answer || '—')}</b></span></div>
+        <label for="jn${r.question_id}">Почему ошибся / правило</label>
+        <textarea id="jn${r.question_id}" class="jnote" maxlength="4000" rows="3" placeholder="Например: путаю митоз и мейоз — кроссинговер только в профазе I мейоза">${esc(r.note || '')}</textarea>
+        <div class="row jfoot"><span class="jsave small muted">${r.note ? 'Сохранено ✓' : 'Сохраняется само'}</span><span class="grow"></span>${jBtn(r.status)}</div>
+      </article>`;
+    };
+    const more = () => {
+      const part = rows.slice(shown, shown + PAGE); shown += part.length;
+      list.insertAdjacentHTML('beforeend', part.map(card).join(''));
+      $('#jmore', view).innerHTML = shown < rows.length ? `<button class="btn ghost full" id="jm">Показать ещё (${rows.length - shown})</button>` : '';
+      const jm = $('#jm', view); if (jm) jm.onclick = more;
+      bindQTools(list, rows.map(r => ({ id: r.question_id, chapter_id: r.chapter_id, num: r.num, body: r.body })));
+    };
+    more();
+    list.addEventListener('input', e => {
+      const ta = e.target.closest('.jnote'); if (!ta) return;
+      const qid = +ta.closest('.jc').dataset.q, p = notePending.get(qid);
+      if (p) clearTimeout(p.timer);
+      const st = ta.closest('.jc').querySelector('.jsave'); st.textContent = 'Печатаю…'; st.className = 'jsave small muted';
+      notePending.set(qid, { val: ta.value, timer: setTimeout(() => { notePending.delete(qid); saveNote(qid, ta.value, ta); }, 800) });
+    });
+    list.addEventListener('focusout', e => {
+      const ta = e.target.closest('.jnote'); if (!ta) return;
+      const qid = +ta.closest('.jc').dataset.q, p = notePending.get(qid);
+      if (p) { clearTimeout(p.timer); notePending.delete(qid); saveNote(qid, ta.value, ta); }
+    });
+    list.addEventListener('click', async e => {
+      const b = e.target.closest('[data-js]'); if (!b) return;
+      const c = b.closest('.jc'), qid = +c.dataset.q, ns = b.dataset.js;
+      const ta = c.querySelector('.jnote'), p = notePending.get(qid);
+      if (p) { clearTimeout(p.timer); notePending.delete(qid); }
+      b.disabled = true;
+      const { error } = await sb.rpc('save_mistake_note', { p_question: qid, p_note: ta.value, p_status: ns });
+      if (error) { b.disabled = false; return toast('Не удалось сохранить: ' + error.message); }
+      const [tc, tt] = J_TAG[ns]; const tag = c.querySelector('[data-tag]'); tag.className = 'tag ' + tc; tag.textContent = tt;
+      b.outerHTML = jBtn(ns);
+      c.querySelector('.jsave').textContent = 'Сохранено ✓';
+      c.classList.toggle('done', ns !== f.st && f.st !== 'all');
+      if (ns === 'reviewed') toast('Отмечено как разобранное');
+      refreshJournalBadge();
+    });
+  } catch (e) { fail(view, e); }
+}
+const jBtn = st => st === 'new' ? `<button class="btn sm" data-js="reviewed">✓ Разобрано</button>`
+  : st === 'reviewed' ? `<button class="btn sm ghost" data-js="new">Вернуть в неразобранные</button>` : '';
+const lazyImg = h => h.replace(/<img /g, '<img loading="lazy" ');
 
 // ================== Общие помощники для новых разделов ==================
 const safeUrl = u => /^https?:\/\/[^\s"'<>]+$/i.test(String(u || '').trim()) ? String(u).trim() : null;
@@ -1248,7 +1393,7 @@ async function profileView() {
         return `<div class="li"><div class="grow"><b>Гл. ${c.id}.</b> ${esc(c.title)}<div class="bar" style="margin-top:7px"><i style="width:${pct}%"></i></div></div><div class="small muted" style="text-align:right">${p.mastered}/${n}<br>точность ${Math.round(100 * p.correct / p.answered)}%</div></div>`;
       }).join('')}</div>` : `<p class="muted">Пока пусто — реши первый тест.</p>`}</div>
       <div class="sect"><h2>Слабые темы</h2><p class="small muted">Темы, где ты ответил хотя бы на 3 вопроса, — сначала самые проблемные.</p>${weak && weak.length ? topicList(weak.sort((a, b) => a.correct / a.answered - b.correct / b.answered).slice(0, 10), true) : topicList(weak, true)}</div>
-      <div class="sect"><h2>История тестов</h2>${atts.length ? `<div class="list">${atts.map(a => `<button class="li" style="border:0;cursor:pointer;text-align:left" data-a="${a.id}"><div class="grow"><b>${a.mode === 'tour' ? '🏆 ' + esc(chTitle(a.chapter_id)) : a.mode === 'exam' ? '⏱ Олимпиада' + (a.chapter_id ? ' · гл. ' + a.chapter_id : '') : a.chapter_id ? 'Гл. ' + a.chapter_id : ({ mistakes: 'Ошибки', review: 'Повторение', bookmarks: 'Закладки' })[a.mode] || 'Микс'}</b> <span class="small muted">${new Date(a.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div><span><b>${a.correct}/${a.total}</b> <span class="small muted">${Math.round(100 * a.correct / a.total)}%</span></span></button>`).join('')}</div>` : `<p class="muted">Ещё нет попыток.</p>`}</div>
+      <div class="sect"><h2>История тестов</h2>${atts.length ? `<div class="list">${atts.map(a => `<button class="li" style="border:0;cursor:pointer;text-align:left" data-a="${a.id}"><div class="grow"><b>${a.mode === 'tour' ? '🏆 ' + esc(chTitle(a.chapter_id)) : a.mode === 'exam' ? '⏱ Олимпиада' + (a.chapter_id ? ' · гл. ' + a.chapter_id : '') : a.chapter_id ? 'Гл. ' + a.chapter_id : ({ mistakes: 'Ошибки', journal: 'Ошибки', review: 'Повторение', bookmarks: 'Закладки' })[a.mode] || 'Микс'}</b> <span class="small muted">${new Date(a.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div><span><b>${a.correct}/${a.total}</b> <span class="small muted">${Math.round(100 * a.correct / a.total)}%</span></span></button>`).join('')}</div>` : `<p class="muted">Ещё нет попыток.</p>`}</div>
       <button class="btn ghost" id="lo">Выйти из аккаунта</button>`;
     $('#sv', view).onclick = async () => {
       const v = $('#nm', view).value.trim(); if (!v) return;
@@ -1501,10 +1646,12 @@ async function saveAnswers(ch, map) {
 // ================== Маршруты и старт ==================
 function route() {
   if (!me) return;
-  const h = location.hash.slice(1) || 'home';
+  flushNotes();
+  const [h0, qstr] = location.hash.slice(1).split('?'); const h = h0 || 'home';
   if (h !== 'test') clearInterval(timerId);
   if (h === 'test') return testView();
   if (h !== 'home' && h !== 'test' && store.get(testKey()) && !route.warned) { route.warned = true; toast('У тебя есть незаконченный тест — он сохранён на вкладке «Тесты».'); }
+  if (h === 'journal') return journalView(new URLSearchParams(qstr || ''));
   if (h === 'rating') return ratingView();
   if (h === 'cards') return cardsView();
   if (h === 'olymp') return olympView();
@@ -1525,6 +1672,7 @@ async function boot() {
   if (error || !data) { await sb.auth.signOut(); me = null; authView(); if (!error) setTimeout(() => { const er = $('#er'); if (er) er.textContent = 'Аккаунт удалён админом.'; }, 0); return; }
   me = data;
   route();
+  refreshJournalBadge();
 }
 addEventListener('hashchange', route);
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { me = null; authView(); } });
