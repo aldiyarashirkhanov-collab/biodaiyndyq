@@ -10,9 +10,11 @@
   const rpcs = { chapter_stats: [{ chapter_id: 28, questions: 40, with_answers: 40 }, { chapter_id: 30, questions: 20, with_answers: 20 }], my_chapter_progress: [], my_journal_counts: [], user_streaks: [], my_topic_stats: [], leaderboard: [], leaderboard_all: [], my_review_summary: [] };
   Object.assign(rpcs, window.__RPC || {});
   function q(table) {
-    let rows = () => (db[table] || []), filters = [], ord = null, op = 'select', payload = null, single = false;
+    let rows = () => (db[table] || []), filters = [], ord = null, op = 'select', payload = null, single = false, rng = null, cols = null;
     const b = {
-      select() { return b; }, order(k, o) { ord = [k, o?.ascending !== false]; return b; }, limit() { return b; }, range() { return b; },
+      select(c) { if (op === 'select') cols = c; return b; }, order(k, o) { if (!ord) ord = [k, o?.ascending !== false]; return b; }, limit(n) { rng = [0, n - 1]; return b; }, range(a, z) { rng = [a, z]; return b; },
+      lt(k, v) { filters.push(r => r[k] < v); return b; },
+      ilike(k, pat) { const rx = new RegExp('^' + pat.replace(/[.*+?^${}()|[\]]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$', 'is'); filters.push(r => rx.test(String(r[k] ?? ''))); return b; },
       eq(k, v) { filters.push(r => r[k] === v); return b; }, in(k, v) { filters.push(r => v.includes(r[k])); return b; },
       contains(k, v) { filters.push(r => v.every(x => (r[k] || []).includes(x))); return b; },
       maybeSingle() { single = true; return b; }, single() { single = true; return b; },
@@ -25,8 +27,11 @@
       if (op === 'insert') { [].concat(payload).forEach(v => db[table].push({ id: ++seq, created_at: new Date().toISOString(), chapter_ids: [], ...v })); return { data: null, error: null }; }
       if (op === 'update') { db[table].filter(m).forEach(r => Object.assign(r, payload)); return { data: null, error: null }; }
       if (op === 'delete') { db[table] = db[table].filter(r => !m(r)); return { data: null, error: null }; }
+      if (cols && window.__NOCOL && cols.split(',').some(c => window.__NOCOL.includes(c.trim()))) return { data: null, error: { code: '42703', message: 'column questions.level does not exist' } };
       let out = rows().filter(m).map(r => ({ ...r }));
       if (ord) out.sort((a, c) => (a[ord[0]] > c[ord[0]] ? 1 : -1) * (ord[1] ? 1 : -1));
+      if (rng) out = out.slice(rng[0], rng[1] + 1);
+      if (cols && cols !== '*' && !/[(*]/.test(cols)) { const ks = cols.split(',').map(c => c.trim()); out = out.map(r => Object.fromEntries(ks.map(k => [k, r[k]]))); }
       return { data: single ? out[0] || null : out, error: null };
     }
     return b;
@@ -39,7 +44,7 @@
   }; } };
   window.supabase = { createClient: () => ({
     from: q, storage,
-    rpc: async n => (n in rpcs ? { data: rpcs[n], error: null } : { data: null, error: { message: 'no rpc ' + n } }),
+    rpc: async (n, a) => (n in rpcs ? { data: typeof rpcs[n] === 'function' ? rpcs[n](a, db) : rpcs[n], error: null } : { data: null, error: { message: 'no rpc ' + n } }),
     auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }), onAuthStateChange() {}, signOut: async () => ({}) }
   }) };
 })();

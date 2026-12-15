@@ -377,6 +377,34 @@ main{padding:22px 0 calc(110px + env(safe-area-inset-bottom))}
 .tbar{top:60px;background:color-mix(in srgb,var(--page) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin:-22px 0 18px;padding:10px 0}
 @media(min-width:768px){.tbar{margin-top:-28px}}
 .big{font-weight:800;letter-spacing:-.03em}
+/* ===== Этап 2: уровни, поиск, конструктор ===== */
+.lvl{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.4;vertical-align:1px}
+.lvl.l1{background:light-dark(#e3f6ec,#123326);color:light-dark(#0b7a50,#5fe0a6)}
+.lvl.l2{background:light-dark(#fff2d9,#3a2c10);color:light-dark(#9a6200,#ffc55c)}
+.lvl.l3{background:light-dark(#ffe6e0,#3d1d17);color:light-dark(#c2401f,#ff8a6e)}
+a.tbtn{display:grid;place-items:center;color:var(--ink);text-decoration:none}
+.srow{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.srow input{flex:1;min-width:200px;margin:0}.srow .btn{white-space:nowrap;gap:6px}
+.sres{margin-top:6px}.sbar{justify-content:space-between;margin:22px 0 10px}
+.note{background:var(--mint);border-radius:12px;padding:10px 12px}
+.li.srch{width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer;justify-content:flex-start}
+.sri{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden;box-shadow:var(--sh)}
+.srh{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 14px;color:var(--ink);font:inherit;cursor:pointer}
+.srt{display:block;margin-top:5px;line-height:1.45}
+.sri mark{background:light-dark(#fff1a8,#5a4a00);color:inherit;border-radius:3px;padding:0 1px}
+.srx{padding:12px 14px 14px;border-top:1px solid var(--line)}.srx .opt{cursor:default}
+.bgrid{display:grid;gap:12px}.bgrid .card{padding:16px 18px}.bgrid h3{margin:0 0 10px;font-size:16px}
+@media(min-width:900px){.bgrid{grid-template-columns:1fr 1fr}.bgrid .bwide{grid-column:1/-1}}
+.bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.bh h3{margin-bottom:6px}
+.lnk{background:none;border:0;color:var(--g);font:inherit;font-size:14px;cursor:pointer;padding:0}
+.chip small{color:var(--mute);margin-left:6px;font-size:12px}.chip.on small{color:inherit;opacity:.75}
+.tpg+.tpg{margin-top:12px}.tpg>.small{margin-bottom:6px}
+.opts2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.opts2 button{display:inline-flex;align-items:center;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;min-height:42px}
+.opts2 button.on{border-color:var(--g);background:var(--mint);color:var(--g)}.opts2 button[disabled]{opacity:.5;cursor:default}
+.opts2 input{margin:0}
+.bgo{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 12px 12px 18px;border-radius:18px;background:var(--g2);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.bgo .small{color:#b5d3c7}.bgo .btn{background:var(--acc);color:#fff;border-color:var(--acc)}.bgo .btn:disabled{opacity:.5}
+@media(min-width:768px){.bgo{bottom:16px}}
 </style>
 </head>
 <body>
@@ -389,6 +417,7 @@ const RX_Q = /^\s*(\d{1,3})\s*[\)\.]\s*/;
 const RX_OPT = /^\s*([A-Ea-e])\s*\)\s*/;
 const RX_ANS = /^\s*(?:Ответ|Answer)\s*:\s*([A-Ea-e])\b/i;
 const RX_TOPIC = /^\s*(?:Тема|Topic)\s*:\s*(.*)$/i;
+const RX_LEVEL = /^\s*(?:Навык|Skill|Таксономия Блума|Bloom'?s Taxonomy|Уровень(?: сложности)?|Сложность|Difficulty|Level)\s*:?\s*(.*)$/i;
 const RX_SKILL = /^\s*(?:Навык|Skill|Таксономия Блума|Bloom'?s Taxonomy|Результат обучения|Learning Outcome|Global LO)\s*:?/i;
 const RX_HEAD = /^\s*(Вопросы с выбором ответа|Ситуационн\S* вопрос|Вопросы по рисунк|Multiple[- ]Choice|Scenario|Кэмпбелл|Campbell|Глава\s+\d+|Chapter\s+\d+)/i;
 const RX_RANGE = /вопрос\S*\s+(\d{1,3})\s*[–\-—]\s*(\d{1,3})|questions?\s+(\d{1,3})\s*[–\-—]\s*(\d{1,3})/i;
@@ -416,6 +445,15 @@ function flatten(root) {
   return out;
 }
 
+// Строка «Навык/Skill/Bloom's Taxonomy: …» → уровень 1 лёгкий · 2 средний · 3 сложный
+function bloomLevel(s) {
+  s = String(s || '').toLowerCase().trim();
+  if (/^[123]\b/.test(s)) return +s[0];
+  if (/синтез|оцен|созда|сложн|synthes|evaluat|creat|hard|difficult/.test(s)) return 3;
+  if (/примен|анализ|средн|applic|apply|analy|medium/.test(s)) return 2;
+  if (/знани|понима|запомин|воспроизв|лёгк|легк|knowledge|comprehen|remember|understand|recall|easy/.test(s)) return 1;
+  return null;
+}
 function parseTestbankHtml(html, doc) {
   const box = doc.createElement('div');
   box.innerHTML = html;
@@ -444,6 +482,11 @@ function parseTestbankHtml(html, doc) {
       if (cur) cur.topic = m[1].trim().slice(0, 120);
       continue;
     }
+    if ((m = text.match(RX_LEVEL))) {
+      const lv = bloomLevel(m[1]);
+      if (cur && lv && !cur.level) cur.level = lv;
+      continue;
+    }
     if (RX_SKILL.test(text)) continue;
     if (/^h[1-6]$/.test(tag) || (RX_HEAD.test(text) && text.length < 120 && !RX_Q.test(text))) continue;
 
@@ -457,7 +500,7 @@ function parseTestbankHtml(html, doc) {
       const ctx = contexts.filter(c => num >= c.from && num <= c.to).map(c => c.html);
       const pre = pending.concat(ctx);
       pending = [];
-      cur = { num, body: pre.join('') + stripPrefix(el, RX_Q)[tag === 'li' ? 'innerHTML' : 'outerHTML'], options: [], answer: null, topic: null };
+      cur = { num, body: pre.join('') + stripPrefix(el, RX_Q)[tag === 'li' ? 'innerHTML' : 'outerHTML'], options: [], answer: null, topic: null, level: null };
       if (tag === 'li') cur.body = pre.join('') + '<p>' + el.innerHTML + '</p>';
       questions.push(cur);
       continue;
@@ -577,6 +620,17 @@ let journalNew = 0;         // неразобранные ошибки (знач
 let journalOn = null;       // есть ли журнал в базе (обновление 4)
 
 // Мягкий вызов: если новые таблицы/функции ещё не созданы в базе — не ломаем сайт
+// Копирование SQL-файла из репозитория. Safari на iPad разрешает копировать только сразу по нажатию,
+// поэтому отдаём буферу обмена обещание (ClipboardItem), а не текст после await.
+async function copySql(path, must) {
+  const get = fetch(path, { cache: 'no-store' }).then(r => r.text()).then(t => { if (!must.test(t)) throw new Error('bad'); return t; });
+  try {
+    if (window.ClipboardItem && navigator.clipboard?.write) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': get.then(t => new Blob([t], { type: 'text/plain' })) })]);
+    else await navigator.clipboard.writeText(await get);
+    toast('SQL скопирован — вставь его в SQL Editor и нажми Run');
+  } catch { toast(`Не удалось скопировать. Файл ${path} лежит в репозитории.`); }
+}
+const sqlEditorUrl = () => `https://supabase.com/dashboard/project/${esc((CFG.SUPABASE_URL.match(/\/\/([^.]+)/) || [])[1] || '')}/sql/new`;
 async function soft(p, def) { try { const r = await p; if (r && r.error) throw r.error; return r && 'data' in r ? r.data : r; } catch (e) { console.warn(e); return def; } }
 async function loadExtras() {
   const [bm, st] = await Promise.all([
@@ -616,13 +670,36 @@ function reportDialog(q) {
 }
 
 async function rpc(name, args) { const { data, error } = await sb.rpc(name, args); if (error) throw error; return data; }
+// Есть ли в базе колонки level/level_ai (после sql/stage2.sql). null — ещё не проверяли.
+let hasLevel = null;
+async function checkLevel() {
+  if (hasLevel === null) { const { error } = await sb.from('questions').select('level,level_ai').limit(1); hasLevel = !error; }
+  return hasLevel;
+}
+const qLevel = q => q.level || q.level_ai || null;
+const LVL = { 1: 'Лёгкий', 2: 'Средний', 3: 'Сложный' };
+const lvlBadge = q => qLevel(q) ? `<span class="lvl l${qLevel(q)}">${LVL[qLevel(q)]}</span>` : '';
 async function loadQuestionsByIds(ids) {
+  const cols = 'id,chapter_id,num,body,options' + ((await checkLevel()) ? ',level,level_ai' : '');
   const out = [];
   for (let i = 0; i < ids.length; i += 150) {
-    const { data, error } = await sb.from('questions').select('id,chapter_id,num,body,options').in('id', ids.slice(i, i + 150));
+    const { data, error } = await sb.from('questions').select(cols).in('id', ids.slice(i, i + 150));
     if (error) throw error; out.push(...data);
   }
   return out;
+}
+// Тема и уровень всех вопросов глав (для конструктора), постранично — PostgREST отдаёт до 1000 строк
+let qmeta = null;
+async function loadQMeta() {
+  if (qmeta) return qmeta;
+  const cols = 'id,chapter_id,topic' + ((await checkLevel()) ? ',level,level_ai' : '');
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('questions').select(cols).lt('chapter_id', 1000).order('id').range(from, from + 999);
+    if (error) throw error; out.push(...data);
+    if (data.length < 1000) break;
+  }
+  return (qmeta = out);
 }
 async function loadChapters() {
   const [res, st, pr] = await Promise.all([
@@ -659,6 +736,7 @@ const IC = {
   admin: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
 };
 const ico = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
@@ -696,7 +774,7 @@ function moreSheet() {
 function shell(active, inner) {
   const pillOn = PILL.includes(active) ? active : 'more';
   app.innerHTML = `<header class="top"><a class="logo" href="#home" aria-label="biodaiyndyq. — на главную">${logoMark(30)}${wordmark()}</a>
-    <div class="tsp"></div>${me?.is_admin ? `<a class="tadm" href="#admin">${ico('admin')}<span>Админ</span></a>` : ''}${themeBtn()}</header>
+    <div class="tsp"></div>${me?.is_admin ? `<a class="tadm" href="#admin">${ico('admin')}<span>Админ</span></a>` : ''}<a class="tbtn" href="#search" title="Поиск по вопросам (Ctrl K)" aria-label="Поиск по вопросам">${ico('search')}</a>${themeBtn()}</header>
   <div class="lay"><aside class="side" aria-label="Разделы">${SIDE.map(([h, ks]) => `<div class="sh">${h}</div><nav class="sn2">${ks.map(k => navLink(k, active)).join('')}</nav>`).join('')}
     ${me?.is_admin ? `<nav class="sn2">${navLink('admin', active)}</nav>` : ''}<div id="sidech">${sideChapters()}</div></aside>
   <main><div class="wrap" id="view">${inner}</div></main></div>
@@ -803,14 +881,13 @@ async function overviewView() {
       <div class="acts">
         <button class="act hot ${due ? '' : 'calm'}" id="rev"><span class="ai">↻</span><b>Повторение на сегодня</b><small>${due ? `${due} ${plural(due, 'вопрос', 'вопроса', 'вопросов')} ждут повтора` : queue ? `на сегодня всё 🎉 · в очереди ${queue}` : 'ошибки сами попадут сюда на 1-й, 3-й и 7-й день'}</small></button>
         <button class="act" id="exam"><span class="ai">⏱</span><b>Режим олимпиады</b><small>случайные вопросы на время, ответы в конце</small></button>
-        <button class="act" id="mix"><span class="ai">⤨</span><b>Микс по главам</b><small>случайные вопросы без таймера</small></button>
+        <a class="act" href="#build"><span class="ai">⚙</span><b>Свой тест</b><small>главы, темы, уровень, число вопросов и время</small></a>
         <button class="act ${journalNew ? 'hot' : ''}" id="mist"><span class="ai">✗</span><b>Журнал ошибок</b><small>${journalNew ? `${journalNew} ${plural(journalNew, 'неразобранная ошибка', 'неразобранные ошибки', 'неразобранных ошибок')}` : 'разбор ошибок, заметки и перерешивание'}</small></button>
         <button class="act" id="bmk"><span class="ai">★</span><b>Закладки</b><small>${bookmarks.size ? `${bookmarks.size} ${plural(bookmarks.size, 'вопрос', 'вопроса', 'вопросов')}` : 'отмечай сложные вопросы звёздочкой'}</small></button>
         <a class="act" href="#mat"><span class="ai">📚</span><b>Материалы</b><small>учебники, сборники и видеолекции</small></a>
       </div>`}`;
     if (!avail.length) return;
     $('#cgo', view).onclick = cont.go;
-    $('#mix', view).onclick = () => mixDialog(false);
     $('#exam', view).onclick = () => mixDialog(true);
     $('#rev', view).onclick = () => startTest({ mode: 'review', chapterIds: allChapters.map(c => c.id), count: 0, title: 'Повторение на сегодня', next: rsum?.next_due });
     $('#bmk', view).onclick = () => startTest({ mode: 'bookmarks', chapterIds: allChapters.map(c => c.id), count: 0, title: 'Закладки' });
@@ -824,9 +901,9 @@ async function testsView() {
   try {
     await loadChapters(); await loadExtras();
     if (!chapters.length) { view.innerHTML = `<h1>Тесты</h1><div class="empty">Глав пока нет. ${me.is_admin ? 'Загрузи их во вкладке «Админ».' : 'Админ скоро их добавит.'}</div>`; return; }
-    view.innerHTML = `<div class="phead"><div><h1>Тесты</h1><p class="muted">Выбери главу или собери микс из нескольких.</p></div>
-      <div class="row"><button class="btn" id="exam">⏱ Режим олимпиады</button><button class="btn sec" id="mix">⤨ Микс</button><button class="btn ghost" id="bmk">★ Закладки${bookmarks.size ? ' · ' + bookmarks.size : ''}</button></div></div>
-      ${chapters.length > 8 ? '<input id="chq" type="search" placeholder="Найти главу: номер или название" aria-label="Поиск главы" style="margin-bottom:14px">' : ''}
+    view.innerHTML = `<div class="phead"><div><h1>Тесты</h1><p class="muted">Выбери главу или собери свой тест: главы, темы, уровень и время.</p></div>
+      <div class="row"><button class="btn" id="exam">⏱ Режим олимпиады</button><a class="btn sec" href="#build">⚙ Свой тест</a><button class="btn ghost" id="bmk">★ Закладки${bookmarks.size ? ' · ' + bookmarks.size : ''}</button></div></div>
+      <div class="srow">${chapters.length > 8 ? '<input id="chq" type="search" placeholder="Найти главу: номер или название" aria-label="Поиск главы">' : ''}<a class="btn ghost" href="#search">${ico('search')} Поиск по вопросам</a></div>
       <div class="grid" id="chg"></div>`;
     const draw = () => {
       const q = ($('#chq', view)?.value || '').trim().toLowerCase();
@@ -843,10 +920,166 @@ async function testsView() {
     };
     draw();
     $('#chq', view) && ($('#chq', view).oninput = draw);
-    $('#mix', view).onclick = () => mixDialog(false);
     $('#exam', view).onclick = () => mixDialog(true);
     $('#bmk', view).onclick = () => startTest({ mode: 'bookmarks', chapterIds: allChapters.map(c => c.id), count: 0, title: 'Закладки' });
   } catch (e) { fail(view, e); }
+}
+
+// ================== Поиск по вопросам ==================
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK' && me) { e.preventDefault(); location.hash = '#search'; } });
+let searchSeq = 0;
+// Кусок текста вокруг найденного слова, с подсветкой
+function snippet(text, q, len = 170) {
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return esc(text.slice(0, len)) + (text.length > len ? '…' : '');
+  const a = Math.max(0, i - 60), b = Math.min(text.length, a + len);
+  return (a ? '…' : '') + esc(text.slice(a, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length, b)) + (b < text.length ? '…' : '');
+}
+async function searchView(q0) {
+  const view = shell('tests', `<div class="phead"><div><h1>Поиск</h1><p class="muted">По тексту вопросов, вариантам ответа и темам всех глав.</p></div></div>
+    <input id="sq" type="search" placeholder="Например: митохондрия, осмос, мейоз" aria-label="Поиск по вопросам" autocomplete="off" enterkeyhint="search">
+    <div id="sr" class="sres"></div>`);
+  const inp = $('#sq', view), box = $('#sr', view);
+  inp.value = q0; inp.focus();
+  try { if (!chapters.length) await loadChapters(); } catch (e) { return fail(box, e); }
+  let timer;
+  inp.oninput = () => { clearTimeout(timer); timer = setTimeout(run, 350); };
+  inp.onkeydown = e => { if (e.key === 'Enter') { clearTimeout(timer); run(); inp.blur(); } };
+  run();
+  async function run() {
+    const q = inp.value.trim();
+    history.replaceState(null, '', '#search' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    if (q.length < 2) { box.innerHTML = `<p class="small muted">Введи хотя бы 2 буквы. Ищется слово в вопросе, в вариантах ответа и в названии темы. Найденные вопросы можно сразу решить.</p>`; return; }
+    const my = ++searchSeq; box.innerHTML = loading();
+    let r = await sb.rpc('search_questions', { p_q: q, p_limit: 100 }), simple = false;
+    if (r.error) { // база без stage2.sql — ищем только по тексту вопроса
+      simple = true;
+      const cols = 'id,chapter_id,num,body,options,topic' + ((await checkLevel()) ? ',level,level_ai' : '');
+      r = await sb.from('questions').select(cols).lt('chapter_id', 1000).ilike('body', '%' + q.replace(/[\\%_]/g, '\\$&') + '%').order('chapter_id').order('num').limit(100);
+    }
+    let ok = new Set();
+    if (!r.error && r.data.length) {
+      const chs = [...new Set(r.data.map(x => x.chapter_id))];
+      ok = new Set((await soft(sb.rpc('answerable_questions', { p_chapters: chs }), [])).map(Number));
+    }
+    if (my !== searchSeq) return;
+    if (r.error) return fail(box, r.error);
+    const rows = r.data, solv = rows.filter(x => ok.has(Number(x.id)));
+    const lq = q.toLowerCase();
+    const chs = chapters.filter(c => String(c.id) === q || c.title.toLowerCase().includes(lq));
+    box.innerHTML = `${simple && me.is_admin ? `<p class="small note">Поиск пока работает только по тексту вопроса. Чтобы искать и по вариантам, и по темам, запусти обновление базы в <a href="#admin">Админке</a> (карточка «Уровни и поиск»).</p>` : ''}
+      ${chs.length ? `<h3 class="gh">Главы</h3><div class="list">${chs.map(c => `<button class="li srch" data-c="${c.id}"><b>Гл. ${c.id}.</b>&nbsp;${esc(c.title)}</button>`).join('')}</div>` : ''}
+      <div class="row sbar"><h3 class="gh" style="margin:0">Вопросы: ${rows.length}${rows.length >= 100 ? '+' : ''}</h3>${solv.length ? `<button class="btn sm" id="sall">Решить ${solv.length > 1 ? 'найденные (' + Math.min(solv.length, 100) + ')' : 'этот вопрос'}</button>` : ''}</div>
+      ${rows.length ? rows.map(x => {
+        const body = plain(x.body), inBody = body.toLowerCase().includes(lq);
+        const optHit = !inBody && x.options.find(o => plain(o.h).toLowerCase().includes(lq));
+        return `<div class="sri"><button class="srh" data-x="${x.id}" aria-expanded="false"><span class="small muted">${qLabel(x)}${x.topic ? ' · ' + esc(x.topic) : ''}</span>${lvlBadge(x)}
+          <span class="srt">${snippet(body, q)}</span>${optHit ? `<span class="srt small"><b>${optHit.l})</b> ${snippet(plain(optHit.h), q, 110)}</span>` : ''}</button>
+          <div class="srx" hidden></div></div>`;
+      }).join('') : `<div class="empty">Ничего не нашлось. Попробуй другое слово или его часть: «митохонд» найдёт и «митохондрия», и «митохондрии».</div>`}`;
+    $$('[data-c]', box).forEach(b => b.onclick = () => chapterDialog(+b.dataset.c));
+    $('#sall', box) && ($('#sall', box).onclick = () => startTest({ mode: 'mix', chapterIds: [...new Set(solv.map(x => x.chapter_id))], onlyIds: solv.map(x => x.id), count: 0, title: `Поиск: «${q}»` }));
+    $$('.srh', box).forEach(b => b.onclick = () => {
+      const x = rows.find(r => String(r.id) === b.dataset.x), ex = b.nextElementSibling, open = ex.hidden;
+      ex.hidden = !open; b.setAttribute('aria-expanded', open);
+      if (open && !ex.innerHTML) {
+        ex.innerHTML = `<div class="qbody">${clean(x.body)}</div><div class="optl">${x.options.map(o => `<div class="opt"><span class="L">${o.l}</span><span>${clean(o.h)}</span></div>`).join('')}</div>
+          ${ok.has(Number(x.id)) ? `<button class="btn sm" data-solve>Решить этот вопрос</button>` : '<p class="small muted">Ответ к этому вопросу ещё не добавлен.</p>'}`;
+        const sv = $('[data-solve]', ex);
+        if (sv) sv.onclick = () => startTest({ mode: 'mix', chapterIds: [x.chapter_id], onlyIds: [x.id], count: 0, title: `Вопрос: ${qLabel(x)}` });
+      }
+    });
+  }
+}
+
+// ================== Конструктор теста ==================
+async function builderView() {
+  const view = shell('tests', loading());
+  let pool;
+  try {
+    await loadChapters();
+    const [meta, ans] = await Promise.all([loadQMeta(), rpc('answerable_questions', { p_chapters: chapters.map(c => c.id) })]);
+    const ok = new Set(ans.map(Number)); pool = meta.filter(m => ok.has(Number(m.id)));
+  } catch (e) { return fail(view, e); }
+  const avail = chapters.filter(c => pool.some(m => m.chapter_id === c.id));
+  if (!avail.length) { view.innerHTML = `<h1>Свой тест</h1><div class="empty">Пока нет глав с ответами.</div>`; return; }
+  const st = store.get('tb_build') || {};
+  const f = { ch: new Set((st.ch || []).filter(id => avail.some(c => c.id === id))), tp: new Set(), lv: new Set(st.lv || []), n: st.n ?? 20, t: st.t ?? 0 };
+  const anyLevel = pool.some(qLevel);
+  if (!anyLevel) f.lv.clear();
+  const NS = [10, 20, 30, 50, 0], TS = [0, 15, 30, 60];
+  view.innerHTML = `<div class="phead"><div><h1>Свой тест</h1><p class="muted">Выбери главы, темы и уровень — тест соберётся из подходящих вопросов в случайном порядке.</p></div></div>
+    <div class="bgrid">
+      <section class="card bwide"><div class="bh"><h3>1. Главы</h3><span class="small"><button class="lnk" id="call">выбрать все</button> · <button class="lnk" id="cnone">сбросить</button></span></div>
+        <p class="small muted" style="margin:0 0 8px">Ничего не выбрано — вопросы из всех глав.</p><div class="chips" id="bch"></div></section>
+      <section class="card bwide"><div class="bh"><h3>2. Темы</h3><button class="lnk small" id="tnone">сбросить</button></div><div id="btp"></div></section>
+      <section class="card"><h3>3. Уровень</h3><div class="opts2" id="blv"></div><p class="small muted" id="lvnote" style="margin:8px 0 0"></p></section>
+      <section class="card"><h3>4. Сколько вопросов</h3><div class="opts2" id="bn">${NS.map(n => `<button data-n="${n}">${n || 'Все'}</button>`).join('')}</div></section>
+      <section class="card bwide"><h3>5. Время</h3><div class="opts2" id="bt">${TS.map(t => `<button data-t="${t}">${t ? t + ' мин' : 'Без таймера'}</button>`).join('')}<button data-t="c">Своё</button>
+        <span id="btc" hidden><input id="btm" type="number" min="1" max="300" inputmode="numeric" aria-label="Минут" style="width:90px"> мин</span></div>
+        <p class="small muted" id="btnote" style="margin:8px 0 0"></p></section>
+    </div>
+    <div class="bgo"><div><b id="bcount"></b><div class="small" id="bsum"></div></div><button class="btn" id="bstart">Начать →</button></div>`;
+  const inCh = m => !f.ch.size || f.ch.has(m.chapter_id);
+  const inTp = m => !f.tp.size || f.tp.has(m.chapter_id + '|' + m.topic);
+  const inLv = m => !f.lv.size || f.lv.has(qLevel(m));
+  const save = () => store.set('tb_build', { ch: [...f.ch], lv: [...f.lv], n: f.n, t: f.t });
+  const lvWord = { 1: 'лёгкие', 2: 'средние', 3: 'сложные' };
+  const draw = () => {
+    save();
+    $('#bch', view).innerHTML = avail.map(c => { const n = pool.filter(m => m.chapter_id === c.id).length;
+      return `<button class="chip ${f.ch.has(c.id) ? 'on' : ''}" data-c="${c.id}" title="${esc(c.title)}">${c.id}. ${esc(c.title.length > 26 ? c.title.slice(0, 25) + '…' : c.title)}<small>${n}</small></button>`; }).join('');
+    // темы выбранных глав
+    const tpBox = $('#btp', view);
+    if (!f.ch.size) tpBox.innerHTML = `<p class="small muted" style="margin:0">Выбери одну или несколько глав — здесь появятся их темы.</p>`;
+    else {
+      const groups = [...f.ch].sort((a, b) => a - b).map(cid => {
+        const cnt = new Map(); pool.filter(m => m.chapter_id === cid && m.topic).forEach(m => cnt.set(m.topic, (cnt.get(m.topic) || 0) + 1));
+        return [cid, [...cnt].sort((a, b) => a[0].localeCompare(b[0], 'ru'))];
+      });
+      tpBox.innerHTML = groups.some(g => g[1].length) ? groups.map(([cid, tps]) => `<div class="tpg">${f.ch.size > 1 ? `<div class="small muted">Гл. ${cid}</div>` : ''}
+        ${tps.length ? `<div class="chips">${tps.map(([t, n]) => { const k = cid + '|' + t; return `<button class="chip ${f.tp.has(k) ? 'on' : ''}" data-tp="${esc(k)}">${esc(t)}<small>${n}</small></button>`; }).join('')}</div>` : '<p class="small muted" style="margin:0">Темы в этой главе не размечены.</p>'}</div>`).join('')
+        : `<p class="small muted" style="margin:0">В выбранных главах темы не размечены — будут вопросы из всей главы.</p>`;
+    }
+    // уровни: считаем по выбранным главам и темам
+    const base = pool.filter(m => inCh(m) && inTp(m));
+    $('#blv', view).innerHTML = [1, 2, 3].map(l => { const n = base.filter(m => qLevel(m) === l).length;
+      return `<button data-l="${l}" class="${f.lv.has(l) ? 'on' : ''}" ${anyLevel ? '' : 'disabled'}><span class="lvl l${l}" style="margin:0 6px 0 0">${LVL[l]}</span>${anyLevel ? n : ''}</button>`; }).join('');
+    const noLv = base.filter(m => !qLevel(m)).length;
+    $('#lvnote', view).textContent = !anyLevel ? 'Уровни появятся, когда админ обновит базу и заново загрузит главы.'
+      : f.lv.size && noLv ? `Ещё ${noLv} ${plural(noLv, 'вопрос', 'вопроса', 'вопросов')} без уровня в тест не попадут.` : 'Ничего не выбрано — любой уровень.';
+    $$('#bn button', view).forEach(b => b.classList.toggle('on', +b.dataset.n === f.n));
+    const custom = !TS.includes(f.t);
+    $$('#bt button', view).forEach(b => b.classList.toggle('on', b.dataset.t === 'c' ? custom : +b.dataset.t === f.t));
+    $('#btc', view).hidden = !custom; if (custom && document.activeElement !== $('#btm', view)) $('#btm', view).value = f.t;
+    $('#btnote', view).textContent = f.t ? 'С таймером — как на олимпиаде: правильные ответы покажутся только после сдачи, а когда время выйдет, тест сдастся сам.' : 'Без таймера время просто считается.';
+    const found = pool.filter(m => inCh(m) && inTp(m) && inLv(m)).length, k = f.n ? Math.min(f.n, found) : found;
+    $('#bcount', view).textContent = found ? `${k} ${plural(k, 'вопрос', 'вопроса', 'вопросов')}` : 'Нет подходящих вопросов';
+    $('#bsum', view).textContent = found ? `подходит ${found}${f.t ? ` · ${f.t} мин` : ''}` : 'измени фильтры';
+    $('#bstart', view).disabled = !found;
+    bind();
+  };
+  const bind = () => {
+    $$('[data-c]', view).forEach(b => b.onclick = () => { const c = +b.dataset.c;
+      if (f.ch.has(c)) { f.ch.delete(c); [...f.tp].filter(k => k.startsWith(c + '|')).forEach(k => f.tp.delete(k)); } else f.ch.add(c); draw(); });
+    $$('[data-tp]', view).forEach(b => b.onclick = () => { const k = b.dataset.tp; f.tp.has(k) ? f.tp.delete(k) : f.tp.add(k); draw(); });
+    $$('[data-l]', view).forEach(b => b.onclick = () => { const l = +b.dataset.l; f.lv.has(l) ? f.lv.delete(l) : f.lv.add(l); draw(); });
+  };
+  $('#call', view).onclick = () => { avail.forEach(c => f.ch.add(c.id)); draw(); };
+  $('#cnone', view).onclick = () => { f.ch.clear(); f.tp.clear(); draw(); };
+  $('#tnone', view).onclick = () => { f.tp.clear(); draw(); };
+  $$('#bn button', view).forEach(b => b.onclick = () => { f.n = +b.dataset.n; draw(); });
+  $$('#bt button', view).forEach(b => b.onclick = () => { if (b.dataset.t === 'c') { f.t = f.t && !TS.includes(f.t) ? f.t : 45; draw(); $('#btm', view).focus(); } else { f.t = +b.dataset.t; draw(); } });
+  $('#btm', view).oninput = e => { const v = Math.round(+e.target.value); if (v >= 1 && v <= 300) { f.t = v; draw(); } };
+  $('#bstart', view).onclick = () => {
+    const ids = pool.filter(m => inCh(m) && inTp(m) && inLv(m));
+    if (!ids.length) return;
+    const k = f.n ? Math.min(f.n, ids.length) : ids.length;
+    const chs = [...new Set(ids.map(m => m.chapter_id))].sort((a, b) => a - b);
+    const title = `Свой тест · ${k} вопр.` + (f.ch.size ? ` · гл. ${chs.join(', ')}` : '') + (f.lv.size ? ' · ' + [...f.lv].sort().map(l => lvWord[l]).join(', ') : '') + (f.t ? ` · ${f.t} мин` : '');
+    startTest({ mode: f.t ? 'exam' : 'mix', chapterIds: chs, onlyIds: ids.map(m => m.id), count: f.n, limitSec: f.t ? f.t * 60 : null, title });
+  };
+  draw();
 }
 
 // ================== AI (скоро) ==================
@@ -921,10 +1154,11 @@ function topicList(rows, withChapter) {
 
 // ================== Тест ==================
 const testKey = () => 'tb_test_' + me.id;
-async function startTest({ mode, chapterIds, count, title, limitSec, next, jStatus }) {
+async function startTest({ mode, chapterIds, count, title, limitSec, next, jStatus, onlyIds }) {
   const view = shell(mode === 'tour' ? 'olymp' : 'tests', loading());
   try {
     let ids = await rpc('answerable_questions', { p_chapters: chapterIds });
+    if (onlyIds) { const s = new Set(onlyIds.map(Number)); ids = ids.filter(i => s.has(Number(i))); }
     if (mode === 'mistakes') {
       const wrong = new Set((await rpc('my_mistakes', { p_chapter: chapterIds.length === 1 ? chapterIds[0] : null })).map(Number));
       ids = ids.filter(i => wrong.has(Number(i)));
@@ -968,7 +1202,7 @@ function testView() {
     view.innerHTML = `<div class="tbar"><div class="row"><div class="grow"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.title)}</div><div class="small muted">отвечено ${done} из ${t.qs.length}</div></div>
       <span class="timer" id="tm">${clock()}</span><button class="btn sm" id="fin">Завершить</button></div>
       <div class="bar" style="margin-top:8px"><i style="width:${100 * done / t.qs.length}%"></i></div></div>
-      <div class="q"><div class="qhead">Вопрос ${t.idx + 1} из ${t.qs.length} · ${qLabel(q)}${qTools(q)}</div>
+      <div class="q"><div class="qhead">Вопрос ${t.idx + 1} из ${t.qs.length} · ${qLabel(q)}${lvlBadge(q)}${qTools(q)}</div>
       <div class="qbody">${clean(q.body)}</div>
       <div class="optl">${q.options.map(o => `<button class="opt ${t.answers[q.id] === o.l ? 'sel' : ''}" data-l="${o.l}"><span class="L">${o.l}</span><span>${clean(o.h)}</span></button>`).join('')}</div>
       <div class="navq"><button class="btn ghost" id="pv" ${t.idx ? '' : 'disabled'}>← Назад</button>${t.idx < t.qs.length - 1 ? `<button class="btn" id="nx">Далее →</button>` : `<button class="btn" id="fin2">Завершить тест</button>`}</div>
@@ -1690,7 +1924,14 @@ async function adminView() {
   try { await loadChapters(); } catch (e) { return fail(view, e); }
   const { data: inv } = await sb.from('app_settings').select('value').eq('key', 'invite_code').maybeSingle();
   const chOpts = allChapters.map(c => `<option value="${c.id}">${esc(chTitle(c.id))}</option>`).join('');
+  const lvOk = await checkLevel();
   view.innerHTML = `<h1>Админка</h1>
+  <div class="sect card" id="lvc"><h2>Уровни сложности и поиск</h2>${lvOk
+    ? `<p class="muted small">Выбери docx глав (те же файлы, что и для загрузки). Сайт возьмёт из них только уровни — строки «Навык / Skill / Bloom's Taxonomy» — и проставит их вопросам. Текст вопросов, ответы и правки не меняются.</p>
+       <input type="file" id="lvf" accept=".docx" multiple><div id="lvlog"></div>`
+    : `<p class="muted small">Нужно один раз обновить базу, чтобы появились уровни (Лёгкий · Средний · Сложный) и полный поиск по вопросам.</p>
+       <ol class="small" style="padding-left:20px;line-height:1.6;margin:8px 0 12px"><li>Нажми «Скопировать SQL».</li><li>Открой SQL Editor → вставь → нажми <b>Run</b>.</li><li>Обнови эту страницу — здесь появится загрузка уровней из docx.</li></ol>
+       <div class="row"><button class="btn" id="cps2">Скопировать SQL</button><a class="btn sec" href="${sqlEditorUrl()}" target="_blank" rel="noopener">Открыть SQL Editor ↗</a></div>`}</div>
   <div class="sect card"><h2>Жалобы на вопросы</h2><div id="rpl">${loading()}</div></div>
   <div class="sect card"><h2>1. Загрузка глав и туров (.docx)</h2><p class="muted small">Главы: выбери файлы тестбанка, например «28 Протисты.docx». Номер и название главы берутся из имени файла. Олимпиадный тур: название берётся из имени файла, например «КБО 2025 — 1 тур.docx». Если в файле есть строки «Ответ: B», ответы подтянутся сами. Повторная загрузка обновит вопросы.</p>
     <div class="row"><select id="ik" class="grow" style="width:auto"><option value="chapter">Главы Кэмпбелла</option><option value="olympiad">Олимпиадный тур</option></select>
@@ -1734,6 +1975,8 @@ async function adminView() {
     $$('[data-edit]', box).forEach(b => b.onclick = () => editQuestion(qm.get(+b.dataset.edit), drawReports));
   };
   drawReports();
+  $('#cps2', view) && ($('#cps2', view).onclick = () => copySql('sql/stage2.sql', /search_questions/));
+  $('#lvf', view) && ($('#lvf', view).onchange = e => importLevels([...e.target.files], $('#lvlog', view)));
 
   // --- импорт docx ---
   let parsed = [];
@@ -1777,7 +2020,8 @@ async function adminView() {
         const out = parseTestbankHtml(res.value, document);
         const withAns = out.questions.filter(q => q.answer).length;
         parsed.push({ num, title, kind, limit, ...out });
-        log(`Гл. ${num}: вопросов ${out.questions.length}, с ответами ${withAns}, картинок ${imgs}${badImgs ? ` (⚠ ${badImgs} в формате, который браузер не покажет)` : ''}${out.skipped ? `, пропущено ${out.skipped}` : ''}${out.warnings.length ? `, замечаний ${out.warnings.length}` : ''}`);
+        const withLv = out.questions.filter(q => q.level).length;
+        log(`Гл. ${num}: вопросов ${out.questions.length}, с ответами ${withAns}, с уровнем ${withLv}, картинок ${imgs}${badImgs ? ` (⚠ ${badImgs} в формате, который браузер не покажет)` : ''}${out.skipped ? `, пропущено ${out.skipped}` : ''}${out.warnings.length ? `, замечаний ${out.warnings.length}` : ''}`);
       } catch (err) { log(`⚠ Гл. ${num}: ${err.message}`); }
     }
     if (!parsed.length) return;
@@ -1788,7 +2032,11 @@ async function adminView() {
     $('#impS', view).onclick = async ev => {
       ev.target.disabled = true;
       for (const [i, p] of parsed.entries()) {
-        try { await saveChapter(p.num, $(`[data-t="${i}"]`, view).value.trim() || p.title, p.questions, p.kind === 'olympiad' ? { kind: 'olympiad', time_limit_min: p.limit } : null); log(`✓ ${p.kind === 'olympiad' ? 'Тур' : 'Гл. ' + p.num} сохранён(а)`); }
+        try {
+          const r = await saveChapter(p.num, $(`[data-t="${i}"]`, view).value.trim() || p.title, p.questions, p.kind === 'olympiad' ? { kind: 'olympiad', time_limit_min: p.limit } : null);
+          const lv = p.questions.filter(q => q.level).length;
+          log(`✓ ${p.kind === 'olympiad' ? 'Тур' : 'Гл. ' + p.num} сохранён(а)${lv && !r.levelsSaved ? ' — ⚠ уровни не сохранены: сначала запусти обновление базы (карточка «Уровни и поиск» выше)' : ''}`);
+        }
         catch (err) { log(`⚠ Гл. ${p.num}: ${err.message}`); }
       }
       toast('Готово'); setTimeout(adminView, 1200);
@@ -1874,13 +2122,41 @@ function editQuestion(q, after) {
   });
 }
 
+// Только уровни из docx: по номеру главы (из имени файла) и номеру вопроса. Остальное не трогаем.
+async function importLevels(files, box) {
+  if (!files.length) return;
+  box.innerHTML = `<div class="log" id="lvl"></div>`; const log = m => { const el = $('#lvl', box); el.textContent += m + '\n'; el.scrollTop = 1e9; };
+  try { await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js'); } catch (err) { return log(err.message); }
+  let total = 0;
+  for (const f of files) {
+    const m = f.name.replace(/\.docx$/i, '').trim().match(/^(\d{1,3})\b/);
+    if (!m) { log(`⚠ ${f.name}: имя должно начинаться с номера главы`); continue; }
+    const num = +m[1];
+    try {
+      const res = await mammoth.convertToHtml({ arrayBuffer: await f.arrayBuffer() }, { convertImage: mammoth.images.imgElement(async () => ({ src: '' })) });
+      const qs = parseTestbankHtml(res.value, document).questions;
+      const by = { 1: [], 2: [], 3: [] }; qs.forEach(q => q.level && by[q.level].push(q.num));
+      const n = by[1].length + by[2].length + by[3].length;
+      if (!n) { log(`Гл. ${num}: строк с уровнем не нашлось (вопросов ${qs.length})`); continue; }
+      for (const l of [1, 2, 3]) if (by[l].length) {
+        const { error } = await sb.from('questions').update({ level: l }).eq('chapter_id', num).in('num', by[l]);
+        if (error) throw error;
+      }
+      total += n; log(`✓ Гл. ${num}: уровни у ${n} из ${qs.length} — лёгких ${by[1].length}, средних ${by[2].length}, сложных ${by[3].length}`);
+    } catch (err) { log(`⚠ Гл. ${num}: ${err.message}`); }
+  }
+  qmeta = null;
+  log(total ? `Готово: уровни проставлены у ${total} ${plural(total, 'вопроса', 'вопросов', 'вопросов')}.` : 'Уровни не найдены. Проверь, что в docx есть строки вида «Навык: Применение/Анализ».');
+}
 async function saveChapter(num, title, questions, extra) {
   let r = await sb.from('chapters').upsert({ id: num, title, ...(extra || {}) });
   if (r.error) throw extra ? new Error('Туры появятся после обновления базы (migration-3.sql): ' + r.error.message) : r.error;
-  const rows = questions.map(q => ({ chapter_id: num, num: q.num, body: q.body, options: q.options, topic: q.topic }));
+  let withLevel = hasLevel !== false;
+  const row = q => ({ chapter_id: num, num: q.num, body: q.body, options: q.options, topic: q.topic, ...(withLevel ? { level: q.level || null } : {}) });
   const saved = [];
-  for (let i = 0; i < rows.length; i += 50) {
-    const { data, error } = await sb.from('questions').upsert(rows.slice(i, i + 50), { onConflict: 'chapter_id,num' }).select('id,num');
+  for (let i = 0; i < questions.length; i += 50) {
+    const { data, error } = await sb.from('questions').upsert(questions.slice(i, i + 50).map(row), { onConflict: 'chapter_id,num' }).select('id,num');
+    if (error && withLevel && /level/i.test(error.message || '')) { withLevel = false; hasLevel = false; i -= 50; continue; } // база без stage2.sql
     if (error) throw error; saved.push(...data);
   }
   const keep = new Set(questions.map(q => q.num));
@@ -1890,6 +2166,7 @@ async function saveChapter(num, title, questions, extra) {
   const idByNum = new Map(saved.map(s => [s.num, s.id]));
   const ans = questions.filter(q => q.answer && idByNum.has(q.num)).map(q => ({ question_id: idByNum.get(q.num), answer: q.answer }));
   for (let i = 0; i < ans.length; i += 200) { r = await sb.from('answers').upsert(ans.slice(i, i + 200)); if (r.error) throw r.error; }
+  return { levels: withLevel ? questions.filter(q => q.level).length : 0, levelsSaved: withLevel };
 }
 async function saveAnswers(ch, map) {
   const { data, error } = await sb.from('questions').select('id,num,options').eq('chapter_id', ch);
@@ -1980,10 +2257,7 @@ async function materialsView(sec) {
          <div class="row" style="justify-content:center"><button class="btn" id="cpsql">Скопировать SQL</button><a class="btn sec" href="https://supabase.com/dashboard/project/${esc((CFG.SUPABASE_URL.match(/\/\/([^.]+)/) || [])[1] || '')}/sql/new" target="_blank" rel="noopener">Открыть SQL Editor ↗</a></div>`
       : '<p>Админ скоро включит библиотеку.</p>'}</div>`;
     const cp = $('#cpsql', view);
-    if (cp) cp.onclick = async () => {
-      try { const t = await (await fetch('sql/materials.sql', { cache: 'no-store' })).text(); if (!/create table/i.test(t)) throw 0; await navigator.clipboard.writeText(t); toast('SQL скопирован — вставь его в SQL Editor'); }
-      catch { toast('Не удалось скопировать. Файл sql/materials.sql лежит в репозитории.'); }
-    };
+    if (cp) cp.onclick = () => copySql('sql/materials.sql', /create table/i);
     return;
   }
   const cnt = k => k === 'all' ? rows.length : rows.filter(m => m.section === k).length;
@@ -2110,6 +2384,8 @@ function route() {
   if (h === 'olymp') return olympView();
   if (h === 'mat') return materialsView();
   if (h === 'ai') return aiView();
+  if (h === 'search') return searchView(qstr ? new URLSearchParams(qstr).get('q') || '' : '');
+  if (h === 'build') return builderView();
   if (h === 'profile') return profileView();
   if (h === 'admin') return adminView();
   return overviewView();
