@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Варианты названия и логотипа</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f4f7f6;color:#0f1f1a;padding:28px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.5px}p.sub{color:#5b6d66;margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.opt{background:#fff;border:1px solid #e1e8e5;border-radius:20px;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 0;color:#5b6d66;font-size:13px;font-weight:600}
+.top b{background:#0f9d74;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px}
+.rowl{display:flex;align-items:center;gap:12px;padding:18px}
+.rowd{display:flex;align-items:center;gap:12px;padding:18px;background:#0c1512}
+.tile{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:none}
+.tile svg{width:30px;height:30px}
+.bio{color:#0f9d74;font-weight:600}.rowd .bio{color:#36d399}
+.nm{font-weight:700;font-size:21px;letter-spacing:-.4px;line-height:1}
+.tg{font-size:10.5px;letter-spacing:1.4px;font-weight:600;color:#7d8f88;margin-top:4px}
+.rowd .bio{color:#0f9d74;font-weight:600}.rowd .bio{color:#36d399}
+.nm{color:#e8f3ee}.rowd .tg{color:#7fa596}
+.why{padding:0 18px 16px;font-size:13.5px;color:#5b6d66;line-height:1.45}
+.icons{display:flex;gap:10px;padding:0 18px 18px;align-items:flex-end}
+.icons .tile{width:60px;height:60px;border-radius:15px}.icons .tile svg{width:38px;height:38px}
+.icons .sm{width:28px;height:28px;border-radius:8px}.icons .sm svg{width:18px;height:18px}
+.icons span{font-size:11px;color:#7d8f88}
+.g{background:linear-gradient(145deg,#14b386,#0b6e52)}
+.rowl .nm{color:#0f1f1a}.rowd .nm{color:#e8f3ee}
+</style></head><body>
+<h1>Название и логотип</h1><p class="sub">Варианты с приставкой Bio, как BioApex, но не повторяют его. «Bio» — изумрудным, вторая часть — основным цветом. Под каждым: шапка светлая и тёмная, значок приложения.</p>
+<div class="grid" id="g"></div>
+<script>
+const L = {
+core: `<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12.5" stroke="#fff" stroke-width="2.4"/><circle cx="16" cy="16" r="6.8" fill="#ff6b4a"/><circle cx="18.2" cy="13.8" r="2.2" fill="#fff"/></svg>`,
+nova: `<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="11.5" stroke="#fff" stroke-width="2.3"/><path d="M16 8.5l1.9 5.6 5.6 1.9-5.6 1.9-1.9 5.6-1.9-5.6-5.6-1.9 5.6-1.9z" fill="#ff6b4a"/></svg>`,
+pulse: `<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12.5" stroke="#fff" stroke-width="2.2" opacity=".55"/><path d="M4 17h6l2.6-6 4.4 12 3-8h8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="15" r="2.6" fill="#ff6b4a"/></svg>`,
+atlas: `<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" stroke="#fff" stroke-width="2.3"/><ellipse cx="16" cy="16" rx="5.2" ry="12" stroke="#fff" stroke-width="1.6"/><path d="M4.5 12.5h23M4.5 19.5h23" stroke="#fff" stroke-width="1.6"/><circle cx="21.5" cy="10.5" r="3" fill="#ff6b4a"/></svg>`,
+quest: `<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12.5" stroke="#fff" stroke-width="2.3"/><path d="M16 6.5l4 9.5-4 9.5-4-9.5z" fill="#fff"/><path d="M16 6.5l4 9.5h-8z" fill="#ff6b4a"/></svg>`,
+forge: `<svg viewBox="0 0 32 32" fill="none"><path d="M16 4l10.4 6v12L16 28 5.6 22V10z" stroke="#fff" stroke-width="2.3" stroke-linejoin="round"/><path d="M16 4v8M26.4 22l-6.9-4M5.6 22l6.9-4" stroke="#fff" stroke-width="1.6"/><circle cx="16" cy="16" r="4" fill="#ff6b4a"/></svg>`
+};
+const O = [
+ ['core','Core','Рекомендую','«Ядро подготовки». Коротко, ясно, звучит как приложение. Логотип: клетка с ядром — как и задумывали.'],
+ ['nova','Nova','','«Новая звезда» — про рост и олимпиадные успехи. Логотип: клетка со звездой-вспышкой.'],
+ ['pulse','Pulse','','Пульс — живость и ритм занятий (подходит к таймеру учёбы). Логотип: кардиограмма в клетке.'],
+ ['atlas','Atlas','','Атлас — вся биология как карта, все главы Кэмпбелла. Логотип: глобус.'],
+ ['quest','Quest','','Квест — подготовка как путь к цели. Логотип: стрелка-компас.'],
+ ['forge','Forge','','Кузница — здесь куются олимпиадники. Логотип: молекула-шестиугольник.']
+];
+document.getElementById('g').innerHTML = O.map(([k,n,rec,why],i)=>`<div class="opt"><div class="top"><span>Вариант ${i+1}</span>${rec?`<b>${rec}</b>`:''}</div>
+<div class="rowl"><div class="tile g">${L[k]}</div><div><div class="nm"><span class="bio">Bio</span>${n}</div><div class="tg">CAMPBELL TESTBANK</div></div></div>
+<div class="rowd"><div class="tile g">${L[k]}</div><div><div class="nm"><span class="bio">Bio</span>${n}</div><div class="tg">CAMPBELL TESTBANK</div></div></div>
+<div class="why">${why.replace('Smysl','Смысл')}</div>
+<div class="icons"><div class="tile g">${L[k]}</div><div class="tile g sm">${L[k]}</div><span>значок · вкладка браузера</span></div></div>`).join('');
+</script></body></html>

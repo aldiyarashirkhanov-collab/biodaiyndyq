@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>biodaiyndyq — 3 логотипа</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f4f7f6;color:#0f1f1a;padding:28px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.5px}p.sub{color:#5b6d66;margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.opt{background:#fff;border:1px solid #e1e8e5;border-radius:22px;overflow:hidden}
+.top{padding:16px 20px 0;font-weight:700;font-size:15px}
+.hero{display:grid;place-items:center;padding:22px 0 10px}.hero svg{width:150px;height:150px}
+.l,.d{display:flex;align-items:center;gap:10px;padding:18px 20px}.d{background:#0c1512}
+.mk{width:38px;height:38px;flex:none}.mk svg{width:100%;height:100%}
+.wm{font-size:24px;font-weight:800;letter-spacing:-1px;line-height:1;color:#0f1f1a}.d .wm{color:#eaf4ef}
+.wm .b{color:#0f9d74;font-weight:700}.d .wm .b{color:#36d399}.wm .dt{color:#ff6b4a}
+.why{padding:14px 20px 6px;font-size:13.5px;color:#5b6d66;line-height:1.45}
+.ic{display:flex;gap:14px;align-items:flex-end;padding:10px 20px 20px}
+.app{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}.app svg{width:42px;height:42px}
+.tab{display:flex;align-items:center;gap:6px;background:#e9eeec;border-radius:9px 9px 0 0;padding:7px 10px;font-size:12px;color:#33433d}
+.tab svg{width:16px;height:16px}
+.ic small{font-size:11px;color:#7d8f88;display:block;text-align:center;margin-top:4px}
+</style></head><body>
+<h1>biodaiyndyq. — три финалиста</h1><p class="sub">Доработанные знаки. Название строчными с коралловой точкой. Внизу: значок приложения на тёмном и светлом фоне и реальный размер вкладки браузера (16 px).</p>
+<div class="grid" id="g"></div>
+<script>
+const C = '#ff6b4a';
+// ---------- 1. Қошқар мүйіз: росток-орнамент ----------
+function horn(g, c2 = C) {
+  const half = (col, flip) => {
+    const t = flip ? ' transform="matrix(-1 0 0 1 40 0)"' : '';
+    return `<g${t} stroke="${col}" stroke-width="3" stroke-linecap="round" fill="none">
+      <path d="M20 19C20 11.5 15.5 6.5 10.5 6.5 6.4 6.5 3.6 9.6 3.9 13.4c.3 3.6 3.3 6 6.6 5.6 2.9-.4 4.3-3 3.4-5.3-.7-1.9-2.9-2.4-4.1-1.2"/>
+      <path d="M20 28.5c0 2.9-2.3 4.9-5 4.9-2.2 0-3.5-1.5-3.2-3.1.3-1.4 1.9-1.9 2.8-1"/></g>`;
+  };
+  return `<svg viewBox="0 0 40 40">${half(g, false)}${half(c2, true)}
+    <path d="M20 17v18" stroke="${g}" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M20 21.2l2.2 2.3-2.2 2.3-2.2-2.3z" fill="${c2}"/></svg>`;
+}
+// ---------- 2. Двойная спираль с пересечениями ----------
+function helix(g, bg, c2 = C) {
+  const P = Math.PI, A = 9, y0 = 5, y1 = 35, t0 = P / 2, t1 = P / 2 + 3 * P, N = 90;
+  const pt = (s, t) => [20 + s * A * Math.sin(t), y0 + (y1 - y0) * (t - t0) / (t1 - t0)];
+  const seg = (s, a, b) => { let d = ''; const n = Math.max(8, Math.round(N * (b - a) / (t1 - t0))); for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n, [x, y] = pt(s, t); d += (i ? 'L' : 'M') + x.toFixed(2) + ' ' + y.toFixed(2); } return d; };
+  // пары оснований
+  const rt = []; for (let k = 0; k < 3; k++) for (const o of [-0.95, -0.32, 0.32, 0.95]) rt.push(t0 + P / 2 + k * P + o + (o > 0 ? 0 : 0));
+  const rungs = rt.map(t => { const [x1, y] = pt(1, t), [x2] = pt(-1, t); const w = Math.abs(x1 - x2); if (w < 7) return ''; return `<path d="M${(Math.min(x1, x2) + 2.4).toFixed(2)} ${y.toFixed(2)}H${(Math.max(x1, x2) - 2.4).toFixed(2)}"/>`; }).join('');
+  const line = (s, a, b, col, cap = 'round') => `<path d="${seg(s, a, b)}" stroke="${col}" stroke-width="3.1" stroke-linecap="${cap}" fill="none"/>`;
+  // мостики на пересечениях (t = π, 2π, 3π), сверху попеременно изумрудная и коралловая
+  const bridges = [P, 2 * P, 3 * P].map((t, k) => { const s = k % 2 ? -1 : 1, col = s === 1 ? g : c2, a = t - 0.75, b = t + 0.75;
+    return `<path d="${seg(s, a, b)}" stroke="${bg}" stroke-width="7" stroke-linecap="butt" fill="none"/>${line(s, a, b, col, 'butt')}`; }).join('');
+  return `<svg viewBox="0 0 40 40"><g stroke="${g}" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".55">${rungs}</g>
+    ${line(-1, t0, t1, c2)}${line(1, t0, t1, g)}${bridges}</svg>`;
+}
+// ---------- 3. Росток ----------
+function sprout(g, inner = '#fff', c2 = C) {
+  return `<svg viewBox="0 0 40 40"><defs><linearGradient id="sg${g.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g}" stop-opacity=".92"/><stop offset="1" stop-color="${g}"/></linearGradient></defs>
+    <circle cx="20" cy="20" r="18" fill="url(#sg${g.slice(1)})"/>
+    <path d="M11 30.5c2.8-1.6 5.8-2.3 9-2.3s6.2.7 9 2.3" stroke="${inner}" stroke-width="2" stroke-linecap="round" fill="none" opacity=".5"/>
+    <path d="M20 28.5V20.5c0-2.2.6-4.4 1.8-6.2" stroke="${inner}" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+    <path d="M19.6 21.6C13 22 8.8 18.6 8.6 12.4c6.4-.3 10.6 3.1 11 9.2z" fill="${inner}"/>
+    <path d="M18.6 20.6c-2.4-2.6-4.9-4.6-7.8-6" stroke="${g}" stroke-width="1.3" stroke-linecap="round" fill="none" opacity=".55"/>
+    <path d="M21.2 15.6c.2-5.4 3.6-8.6 9.2-8.6.1 5.4-3.4 8.6-9.2 8.6z" fill="${c2}"/>
+    <path d="M22.4 14.5c1.9-1.8 3.9-3.6 6.3-5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none" opacity=".6"/></svg>`;
+}
+const O = [
+  ['1. Қошқар мүйіз', 'Орнамент «бараньи рога» превращён в растение: сверху два завитка-листа, снизу два маленьких завитка-корня, в центре ромб, как в казахской вышивке. Симметрично, поэтому больше не похоже на знак Овна.',
+    (g, bg) => horn(g)],
+  ['2. Двойная спираль', 'ДНК с настоящими переплетениями: нити по очереди проходят над и под друг другом, между ними пары оснований. Одна нить изумрудная, другая коралловая.',
+    (g, bg) => helix(g, bg)],
+  ['3. Росток', 'Росток из семени на «земле»: белый лист с прожилкой и коралловый молодой лист. Знак в круге, поэтому хорошо смотрится и на значке приложения, и на маленькой вкладке.',
+    (g, bg) => sprout(g)]
+];
+const wm = `<div class="wm"><span class="b">bio</span>daiyndyq<span class="dt">.</span></div>`;
+document.getElementById('g').innerHTML = O.map(([t, why, f]) => `<div class="opt"><div class="top">${t}</div>
+  <div class="hero">${f('#0f9d74', '#fff')}</div>
+  <div class="l"><div class="mk">${f('#0f9d74', '#fff')}</div>${wm}</div>
+  <div class="d"><div class="mk">${f('#36d399', '#0c1512')}</div>${wm}</div>
+  <div class="why">${why}</div>
+  <div class="ic"><div><div class="app" style="background:#0c1512">${f('#36d399', '#0c1512')}</div><small>тёмный</small></div>
+  <div><div class="app" style="background:#fff;border:1px solid #e1e8e5">${f('#0f9d74', '#fff')}</div><small>светлый</small></div>
+  <div><div class="tab">${f('#0f9d74', '#e9eeec')}biodaiyndyq.</div><small>вкладка 16 px</small></div></div></div>`).join('');
+</script></body></html>
