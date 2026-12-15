@@ -170,7 +170,7 @@ table.lb tr.me td{background:var(--mint)}
 .pset button{display:flex;flex-direction:column;align-items:flex-start;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left}
 .pset button small{color:var(--mute);font-size:13px}.pset button.on{border-color:var(--g);background:var(--mint)}
 /* ---- обновление 3: нижнее меню, карточки, олимпиады ---- */
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);background:var(--bg);border-top:1.5px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(var(--nn,7),1fr);background:var(--bg);border-top:1.5px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:600;min-height:52px;justify-content:center}
 .bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .bnav a.on{color:var(--g);background:var(--mint)}
@@ -227,6 +227,44 @@ nav.tabs a .nbadge[hidden]{display:none}
 .jfoot{margin-top:8px}.jsave.okt{color:var(--ok)}.jsave.err{color:var(--bad)}
 .jplaque{display:flex;flex-direction:column;gap:2px;margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--badbg);color:var(--ink);text-decoration:none;border:1.5px solid color-mix(in srgb,var(--bad) 35%,transparent)}
 .jplaque b{color:var(--bad)}.jplaque small{color:var(--mute);font-size:13px}
+
+/* ===== Материалы ===== */
+.mseg{flex-wrap:nowrap;overflow-x:auto;margin:12px 0 16px;scrollbar-width:none}.mseg::-webkit-scrollbar{display:none}
+.mseg button{flex:1 0 auto}.mseg small{font-weight:500;opacity:.7}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+@media(max-width:520px){.mgrid{grid-template-columns:1fr 1fr;gap:10px}}
+.mat{display:flex;flex-direction:column;background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden}
+.mcov{position:relative;display:block;width:100%;aspect-ratio:3/4;padding:0;border:0;background:var(--mint);cursor:pointer;overflow:hidden}
+.mcov img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}
+.mcov:hover img{transform:scale(1.03)}
+.mcov.none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;color:var(--ink)}
+.mcov.none.s-books{background:linear-gradient(160deg,var(--g),var(--g2));color:#fff}
+.mcov.none.s-olymp{background:linear-gradient(160deg,#ff8a6b,var(--acc));color:#fff}
+.mcov.none.s-notes{background:linear-gradient(160deg,var(--mint),var(--card))}
+.mcov.none.s-video{background:linear-gradient(160deg,#2a3b5c,#141d33);color:#fff}
+.mph{font-size:38px;line-height:1}
+.mpt{font:600 14px/1.25 Unbounded,sans-serif;text-align:center;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.mnew{position:absolute;top:8px;left:8px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+.mplay{position:absolute;inset:0;margin:auto;width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:20px;padding-left:4px}
+.mbody{display:flex;flex-direction:column;gap:3px;padding:10px 12px 12px;flex:1}
+.mt{line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.md{font-size:13px;color:var(--mute);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mm{font-size:12px;color:var(--mute)}
+.mact{display:flex;gap:6px;margin-top:auto;padding-top:8px}
+.yt{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;margin:6px 0 8px}.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.dlg:has(.yt){width:min(860px,100%)}
+.mcovpick{display:flex;gap:12px;align-items:flex-start}
+.mprev{width:84px;aspect-ratio:3/4;border-radius:10px;background:var(--card);border:1.5px dashed var(--line);display:grid;place-items:center;overflow:hidden;flex:none;font-size:12px;color:var(--mute);text-align:center}
+.mprev img{width:100%;height:100%;object-fit:cover}
+label.mfile{display:inline-flex;margin:0;color:var(--ink);font-size:14px}
+.mrow{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.mchip{display:flex;align-items:center;gap:8px;flex:none;max-width:240px;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 10px 6px 6px;cursor:pointer;text-align:left;font-size:14px;font-weight:600;line-height:1.25}
+.mchip img{width:30px;height:40px;object-fit:cover;border-radius:5px}.mchip>span:first-child{font-size:20px;width:30px;text-align:center}
+.mchip span:last-child{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#rmat{margin-top:4px}#jmat{margin-bottom:4px}
+.bnav{--nn:7}
+@media(max-width:430px){.bnav a{font-size:9.6px;letter-spacing:-.35px}}
+@media(max-width:380px){.bnav{padding-left:1px;padding-right:1px}.bnav a{font-size:9.2px;letter-spacing:-.4px}}
 </style>
 </head>
 <body>
@@ -492,6 +530,7 @@ const qLabel = q => q.chapter_id > 1000 ? `тур, № ${q.num}` : `гл. ${q.ch
 const NAV = [['home', 'Тесты', '<path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/>'],
   ['journal', 'Ошибки', '<path d="M6 3h10l3 3v15H6z"/><path d="M9.5 10.5l5 5M14.5 10.5l-5 5"/>'],
   ['cards', 'Карточки', '<rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/>'],
+  ['mat', 'Материалы', '<path d="M4 5.5C6.5 4 9 4 12 6c3-2 5.5-2 8-.5V19c-2.5-1.5-5-1.5-8 .5-3-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/>'],
   ['olymp', 'Олимпиады', '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>'],
   ['rating', 'Рейтинг', '<path d="M5 20V12M12 20V5M19 20v-6"/>'],
   ['profile', 'Профиль', '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-5 8-5s6.5 1 8 5"/>']];
@@ -614,7 +653,8 @@ function chapterDialog(id) {
     <div class="opts"><button class="btn" data-k="full">Весь тест — ${n} ${plural(n, 'вопрос', 'вопроса', 'вопросов')}</button>
     ${sizes.map(x => `<button class="btn sec" data-k="${x}">${x} случайных</button>`).join('')}
     <button class="btn ghost" data-k="mist">Перерешать мои ошибки в этой главе</button><a class="btn ghost" href="#journal?ch=${id}&st=all" data-k="jr">Журнал ошибок этой главы</a></div>
-    <h3 style="margin:20px 0 6px">Мои результаты по темам</h3><div id="tp">${loading()}</div>`, (d, close) => {
+    <div id="cmat"></div><h3 style="margin:20px 0 6px">Мои результаты по темам</h3><div id="tp">${loading()}</div>`, (d, close) => {
+    chapterMaterials($('#cmat', d), id);
     soft(sb.rpc('my_topic_stats', { p_chapter: id }), null).then(rows => { const el = $('#tp', d); if (el) el.innerHTML = topicList(rows, false); });
     $$('[data-k]', d).forEach(b => b.onclick = () => {
       close(); const k = b.dataset.k;
@@ -779,6 +819,7 @@ function resultView({ title, qs, chosen, key, correct, total, dur, chapterId, pa
         <div class="qbody">${clean(q.body)}</div><div class="optl">${q.options.map(o => `<button class="opt ${o.l === key[q.id] ? 'ok' : o.l === chosen[q.id] ? 'bad' : ''}" disabled><span class="L">${o.l}</span><span>${clean(o.h)}</span></button>`).join('')}</div></div>`;
       }).join('')}`;
     $$('[data-f]', view).forEach(b => b.onclick = () => { onlyWrong = b.dataset.f === '1'; draw(); });
+    if (chapterId && chapterId < 1000 && wrongIds.length) { $('.score', view).insertAdjacentHTML('afterend', '<div id="rmat"></div>'); chapterMaterials($('#rmat', view), chapterId); }
     bindQTools(view, qs);
     const rw = $('#rw', view);
     if (rw) rw.onclick = () => {
@@ -830,7 +871,8 @@ async function journalView(params) {
         <div><label for="jso">Сортировка</label><select id="jso"><option value="recent" ${f.sort === 'recent' ? 'selected' : ''}>Новые сначала</option><option value="count" ${f.sort === 'count' ? 'selected' : ''}>Чаще ошибаюсь</option></select></div></div>
       ${rows.some(r => r.answer) ? `<button class="btn full" id="jre" style="margin:14px 0 4px">↻ Перерешать эти ошибки (${rows.filter(r => r.answer).length})</button>
         <p class="small muted" style="margin:0 0 6px">Верно → «исправлено», неверно → снова «не разобрано» и +1 к счётчику.</p>` : ''}
-      <div id="jl"></div><div id="jmore"></div>`;
+      ${f.ch ? '<div id="jmat"></div>' : ''}<div id="jl"></div><div id="jmore"></div>`;
+    if (f.ch) chapterMaterials($('#jmat', view), +f.ch);
     const setF = ch => { Object.assign(f, ch); store.set('tb_jf', f); location.hash === '#journal' ? journalView(new URLSearchParams()) : (location.hash = '#journal'); };
     $$('[data-st]', view).forEach(b => b.onclick = () => setF({ st: b.dataset.st }));
     $('#jch', view).onchange = e => setF({ ch: e.target.value });
@@ -1643,6 +1685,202 @@ async function saveAnswers(ch, map) {
   return rows.length;
 }
 
+// ================== Материалы ==================
+const MSECT = [['books', 'Учебники', 'Учебники', '📘'], ['olymp', 'Олимпиадные сборники', 'Сборники', '🏆'], ['notes', 'Конспекты', 'Конспекты', '📝'], ['video', 'Видеолекции', 'Видео', '🎬']];
+const MAT_MAX = 50 * 1024 * 1024;
+const rid = () => Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint8Array(10)), x => x.toString(16).padStart(2, '0')).join('');
+const msect = k => MSECT.find(s => s[0] === k) || MSECT[0];
+const coverUrl = p => p ? sb.storage.from('covers').getPublicUrl(p).data.publicUrl : '';
+const ytId = u => { const m = String(u || '').match(/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i); return m ? m[1] : null; };
+const fmtSize = b => !b ? '' : b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' КБ' : (b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace('.', ',') + ' МБ';
+const isNewMat = m => Date.now() - new Date(m.created_at) < 14 * 864e5;
+const noMatTable = e => /PGRST205|42P01/.test(e?.code || '') || /materials.*(does not exist|schema cache)/i.test(e?.message || '');
+const fileExt = name => ((String(name).match(/\.([a-z0-9]{1,8})$/i) || [])[1] || 'bin').toLowerCase();
+function parseChapters(s) {
+  const out = new Set();
+  for (const part of String(s || '').split(/[,;\s]+/).filter(Boolean)) {
+    const m = part.match(/^(\d{1,5})(?:[-–—](\d{1,5}))?$/); if (!m) return null;
+    const a = +m[1], b = m[2] ? +m[2] : a; if (!a || b < a || b - a > 100) return null;
+    for (let i = a; i <= b; i++) out.add(i);
+  }
+  return [...out].sort((x, y) => x - y);
+}
+const fmtChapters = ids => { // [1,2,3,7] → «1–3, 7»
+  const a = [...(ids || [])].sort((x, y) => x - y), out = [];
+  for (let i = 0; i < a.length; i++) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(j - i >= 2 ? `${a[i]}–${a[j]}` : j > i ? `${a[i]}, ${a[j]}` : `${a[i]}`); i = j; }
+  return out.join(', ');
+};
+
+async function shrinkImage(file, max = 900) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Не получилось прочитать картинку — попробуй JPG или PNG')); i.src = url; });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('Не получилось сжать картинку')), 'image/jpeg', 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function openMaterial(m) {
+  if (m.file_path) {
+    const w = window.open('', '_blank'); // открываем сразу, иначе iPad заблокирует окно
+    const { data, error } = await sb.storage.from('materials').createSignedUrl(m.file_path, 3600);
+    if (error) { w && w.close(); return toast('Не удалось открыть файл: ' + error.message); }
+    if (w) { w.opener = null; w.location.href = data.signedUrl; } else location.href = data.signedUrl;
+    return;
+  }
+  const yt = ytId(m.url), u = safeUrl(m.url);
+  if (yt) return dialog(`<h2>${esc(m.title)}</h2><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0" title="${esc(m.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+    ${m.description ? `<p class="small muted">${esc(m.description)}</p>` : ''}<div class="row" style="margin-top:12px;justify-content:flex-end"><a class="btn sm ghost" href="${esc(u)}" target="_blank" rel="noopener">Открыть в YouTube ↗</a><button class="btn sm" data-n>Закрыть</button></div>`,
+    (d, close) => { $('[data-n]', d).onclick = close; });
+  if (u) window.open(u, '_blank', 'noopener');
+}
+
+const matCard = m => {
+  const s = msect(m.section), yt = ytId(m.url);
+  const act = m.file_path ? 'Открыть' : yt ? '▶ Смотреть' : 'Открыть ↗';
+  const meta = [m.file_path ? (fileExt(m.file_name || m.file_path).toUpperCase() + (m.file_size ? ' · ' + fmtSize(m.file_size) : '')) : yt ? 'YouTube' : (safeUrl(m.url) ? new URL(m.url).hostname.replace(/^www\./, '') : ''),
+    m.chapter_ids?.length ? 'гл. ' + fmtChapters(m.chapter_ids) : ''].filter(Boolean).join(' · ');
+  return `<article class="mat">
+    <button class="mcov ${m.cover_path ? '' : 'none'} s-${esc(m.section)}" data-open="${m.id}" aria-label="${esc(act.replace(/[▶↗]/g, '').trim() + ': ' + m.title)}">
+      ${m.cover_path ? `<img src="${esc(coverUrl(m.cover_path))}" alt="" loading="lazy">` : `<span class="mph" aria-hidden="true">${s[3]}</span><span class="mpt">${esc(m.title)}</span>`}
+      ${isNewMat(m) ? '<span class="mnew">Новое</span>' : ''}${yt ? '<span class="mplay" aria-hidden="true">▶</span>' : ''}</button>
+    <div class="mbody"><b class="mt">${esc(m.title)}</b>${m.description ? `<span class="md">${esc(m.description)}</span>` : ''}${meta ? `<span class="mm">${esc(meta)}</span>` : ''}
+      <div class="mact"><button class="btn sm grow" data-open="${m.id}">${act}</button>${me.is_admin ? `<button class="btn sm ghost" data-medit="${m.id}" title="Изменить" aria-label="Изменить «${esc(m.title)}»">✎</button>` : ''}</div></div>
+  </article>`;
+};
+function bindMat(root, rows, after) {
+  $$('[data-open]', root).forEach(b => b.onclick = () => openMaterial(rows.find(m => m.id === +b.dataset.open)));
+  $$('[data-medit]', root).forEach(b => b.onclick = () => materialDialog(rows.find(m => m.id === +b.dataset.medit), after));
+}
+
+async function materialsView(sec) {
+  sec = sec || store.get('tb_msec') || 'all'; if (sec !== 'all' && !MSECT.some(s => s[0] === sec)) sec = 'all'; store.set('tb_msec', sec);
+  const view = shell('mat', loading());
+  const { data: rows, error } = await sb.from('materials').select('*').order('created_at', { ascending: false });
+  if (error) {
+    if (!noMatTable(error)) return fail(view, error);
+    view.innerHTML = `<h1>Материалы</h1><div class="empty"><h2>Раздел почти готов</h2>${me.is_admin
+      ? `<p>Нужно один раз обновить базу: нажми «Скопировать SQL», открой Supabase → <b>SQL Editor</b> → New query, вставь и нажми <b>Run</b>. Потом обнови эту страницу.</p>
+         <div class="row" style="justify-content:center"><button class="btn" id="cpsql">Скопировать SQL</button><a class="btn sec" href="https://supabase.com/dashboard/project/${esc((CFG.SUPABASE_URL.match(/\/\/([^.]+)/) || [])[1] || '')}/sql/new" target="_blank" rel="noopener">Открыть SQL Editor ↗</a></div>`
+      : '<p>Админ скоро включит библиотеку.</p>'}</div>`;
+    const cp = $('#cpsql', view);
+    if (cp) cp.onclick = async () => {
+      try { const t = await (await fetch('sql/materials.sql', { cache: 'no-store' })).text(); if (!/create table/i.test(t)) throw 0; await navigator.clipboard.writeText(t); toast('SQL скопирован — вставь его в SQL Editor'); }
+      catch { toast('Не удалось скопировать. Файл sql/materials.sql лежит в репозитории.'); }
+    };
+    return;
+  }
+  const cnt = k => k === 'all' ? rows.length : rows.filter(m => m.section === k).length;
+  view.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-start"><h1>Материалы</h1>${me.is_admin ? '<button class="btn" id="madd">+ Материал</button>' : ''}</div>
+    <div class="seg mseg" role="tablist">${[['all', 'Все', 'Все'], ...MSECT].map(([k, , t]) => `<button data-s="${k}" class="${k === sec ? 'on' : ''}" role="tab" aria-selected="${k === sec}">${t}${cnt(k) ? ` <small>${cnt(k)}</small>` : ''}</button>`).join('')}</div>
+    ${rows.length > 8 ? '<input id="mq" type="search" placeholder="Поиск по названию" aria-label="Поиск по материалам" style="margin-bottom:14px">' : ''}
+    <div id="mlist"></div>`;
+  const reload = () => materialsView(sec);
+  const draw = () => {
+    const q = ($('#mq', view)?.value || '').trim().toLowerCase();
+    const list = rows.filter(m => (sec === 'all' || m.section === sec) && (!q || (m.title + ' ' + (m.description || '')).toLowerCase().includes(q)));
+    const box = $('#mlist', view);
+    if (!list.length) { box.innerHTML = `<div class="empty">${q ? 'Ничего не нашлось.' : rows.length ? 'В этом разделе пока пусто.' : `Библиотека пуста${me.is_admin ? ' — добавь первую книгу кнопкой «+ Материал».' : '. Админ скоро добавит книги.'}`}</div>`; return; }
+    box.innerHTML = sec === 'all' && !q
+      ? MSECT.filter(s => list.some(m => m.section === s[0])).map(s => `<h3 class="gh">${s[3]} ${esc(s[1])}</h3><div class="mgrid">${list.filter(m => m.section === s[0]).map(matCard).join('')}</div>`).join('')
+      : `<div class="mgrid">${list.map(matCard).join('')}</div>`;
+    bindMat(box, rows, reload);
+  };
+  $$('[data-s]', view).forEach(b => b.onclick = () => materialsView(b.dataset.s));
+  $('#mq', view) && ($('#mq', view).oninput = draw);
+  $('#madd', view) && ($('#madd', view).onclick = () => materialDialog(null, reload, sec === 'all' ? 'books' : sec));
+  draw();
+}
+
+function materialDialog(m, after, defSection = 'books') {
+  const v = m || { section: defSection, chapter_ids: [] };
+  dialog(`<h2>${m ? 'Материал' : 'Новый материал'}</h2>
+    <label for="m_sec">Раздел</label><select id="m_sec">${MSECT.map(([k, t]) => `<option value="${k}" ${v.section === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <label for="m_tt">Название</label><input id="m_tt" maxlength="200" value="${esc(v.title || '')}" placeholder="Campbell Biology, 12-е издание">
+    <label for="m_ds">Описание (необязательно)</label><textarea id="m_ds" maxlength="1000" style="min-height:70px" placeholder="Что внутри, для кого, какие главы">${esc(v.description || '')}</textarea>
+    <label>Обложка</label><div class="mcovpick"><div class="mprev" id="m_pv">${v.cover_path ? `<img src="${esc(coverUrl(v.cover_path))}" alt="">` : '<span>нет фото</span>'}</div>
+      <div class="grow"><label class="btn sm sec mfile">Выбрать фото<input type="file" id="m_cv" accept="image/*" hidden></label>${v.cover_path ? '<button class="btn sm ghost" id="m_cvx" style="margin-top:6px">Убрать фото</button>' : ''}
+      <div class="small muted" style="margin-top:6px">Можно сфотографировать обложку — фото само уменьшится.</div></div></div>
+    <label for="m_url">Ссылка (Google Drive, YouTube, сайт)</label><input id="m_url" type="url" inputmode="url" value="${esc(v.url || '')}" placeholder="https://drive.google.com/…">
+    <details ${v.file_path ? 'open' : ''} style="margin-top:12px"><summary class="small">…или загрузить файл (до 50 МБ)</summary>
+      <div id="m_fcur" class="small" style="margin-top:8px">${v.file_path ? `Сейчас: <b>${esc(v.file_name || 'файл')}</b> ${esc(fmtSize(v.file_size))} <button class="btn sm ghost" id="m_fx">Убрать файл</button>` : ''}</div>
+      <input type="file" id="m_f" style="margin-top:8px"><div class="small muted" style="margin-top:4px">Большие книги лучше класть на Google Drive и вставлять ссылку: в бесплатном Supabase мало места и трафика.</div></details>
+    <label for="m_ch">Главы Кэмпбелла (необязательно)</label><input id="m_ch" inputmode="numeric" value="${esc((v.chapter_ids || []).join(', '))}" placeholder="например: 28, 30-32">
+    <div class="small muted" style="margin-top:4px">Материал появится в окне этих глав и в разборе теста.</div>
+    <div class="err" id="m_er" role="alert"></div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end">${m ? '<button class="btn ghost warn-t" data-x style="margin-right:auto">Удалить</button>' : ''}<button class="btn ghost" data-n>Отмена</button><button class="btn" data-y>Сохранить</button></div>`, (d, close) => {
+    let cover = undefined, dropFile = false; // cover: undefined — без изменений, null — убрать, Blob — новое
+    const er = t => { $('#m_er', d).textContent = t || ''; };
+    $('[data-n]', d).onclick = close;
+    $('#m_cv', d).onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { cover = await shrinkImage(f); $('#m_pv', d).innerHTML = `<img src="${URL.createObjectURL(cover)}" alt="">`; er(); } catch (x) { er(x.message); }
+    };
+    $('#m_cvx', d) && ($('#m_cvx', d).onclick = () => { cover = null; $('#m_pv', d).innerHTML = '<span>нет фото</span>'; $('#m_cvx', d).remove(); });
+    $('#m_fx', d) && ($('#m_fx', d).onclick = () => { dropFile = true; $('#m_fcur', d).innerHTML = '<span class="muted">Файл будет убран</span>'; });
+    $('#m_f', d).onchange = e => { const f = e.target.files[0]; er(f && f.size > MAT_MAX ? `Файл ${fmtSize(f.size)} — больше 50 МБ. Загрузи его на Google Drive и вставь ссылку.` : ''); };
+
+    m && ($('[data-x]', d).onclick = async () => {
+      if (!(await confirmBox(`Удалить «${m.title}»?`, 'Удалить', true))) return;
+      const { error } = await sb.from('materials').delete().eq('id', m.id); if (error) return er(error.message);
+      if (m.cover_path) await sb.storage.from('covers').remove([m.cover_path]);
+      if (m.file_path) await sb.storage.from('materials').remove([m.file_path]);
+      matByChapter.clear(); close(); toast('Удалено'); after && after();
+    });
+
+    $('[data-y]', d).onclick = async e => {
+      const btn = e.target, title = $('#m_tt', d).value.trim(), url = $('#m_url', d).value.trim(), file = $('#m_f', d).files[0];
+      const chapter_ids = parseChapters($('#m_ch', d).value);
+      if (!title) return er('Напиши название');
+      if (url && !safeUrl(url)) return er('Ссылка должна начинаться с https://');
+      if (chapter_ids == null) return er('Главы: номера через запятую, например 28, 30-32');
+      if (file && file.size > MAT_MAX) return er(`Файл больше 50 МБ — загрузи его на Google Drive и вставь ссылку`);
+      const keepFile = v.file_path && !dropFile && !file;
+      if (!url && !file && !keepFile) return er('Добавь ссылку или файл');
+      btn.disabled = true; const label = btn.textContent; er();
+      const uploaded = [];
+      try {
+        const row = { section: $('#m_sec', d).value, title, description: $('#m_ds', d).value.trim() || null, url: url || null, chapter_ids };
+        if (cover instanceof Blob) {
+          btn.textContent = 'Загружаю фото…';
+          const p = `${rid()}.jpg`;
+          const { error } = await sb.storage.from('covers').upload(p, cover, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
+          uploaded.push(['covers', p]); row.cover_path = p;
+        } else if (cover === null) row.cover_path = null;
+        if (file) {
+          btn.textContent = `Загружаю файл (${fmtSize(file.size)})…`;
+          const p = `${rid()}.${fileExt(file.name)}`;
+          const { error } = await sb.storage.from('materials').upload(p, file, { contentType: file.type || 'application/octet-stream' }); if (error) throw error;
+          uploaded.push(['materials', p]); Object.assign(row, { file_path: p, file_name: file.name.slice(0, 200), file_size: file.size });
+        } else if (dropFile) Object.assign(row, { file_path: null, file_name: null, file_size: null });
+        btn.textContent = 'Сохраняю…';
+        const r = m ? await sb.from('materials').update(row).eq('id', m.id) : await sb.from('materials').insert(row);
+        if (r.error) throw r.error;
+        // старые файлы больше не нужны
+        if (m?.cover_path && 'cover_path' in row) await sb.storage.from('covers').remove([m.cover_path]);
+        if (m?.file_path && 'file_path' in row) await sb.storage.from('materials').remove([m.file_path]);
+        matByChapter.clear(); close(); toast(m ? 'Сохранено' : 'Материал добавлен'); after && after();
+      } catch (x) {
+        for (const [b, p] of uploaded) await sb.storage.from(b).remove([p]);
+        er(/exceeded|too large|413/i.test(x.message || '') ? 'Файл слишком большой для хранилища — загрузи на Google Drive и вставь ссылку' : (x.message || String(x)));
+      } finally { btn.disabled = false; btn.textContent = label; }
+    };
+  });
+}
+
+// Блок «Материалы к этой главе» (окно главы, разбор теста, журнал ошибок)
+const matByChapter = new Map(); // глава → материалы (кэш на сессию)
+async function chapterMaterials(el, chapterId) {
+  if (!el || !chapterId) return;
+  if (!matByChapter.has(chapterId)) matByChapter.set(chapterId, soft(sb.from('materials').select('*').contains('chapter_ids', [chapterId]).order('created_at', { ascending: false }), []));
+  const rows = await matByChapter.get(chapterId);
+  if (!rows?.length || !el.isConnected) return;
+  el.innerHTML = `<h3 style="margin:18px 0 8px">Материалы к главе</h3><div class="mrow">${rows.map(m => `<button class="mchip" data-open="${m.id}">${m.cover_path ? `<img src="${esc(coverUrl(m.cover_path))}" alt="" loading="lazy">` : `<span aria-hidden="true">${msect(m.section)[3]}</span>`}<span>${esc(m.title)}</span></button>`).join('')}</div>`;
+  bindMat(el, rows);
+}
+
 // ================== Маршруты и старт ==================
 function route() {
   if (!me) return;
@@ -1655,6 +1893,7 @@ function route() {
   if (h === 'rating') return ratingView();
   if (h === 'cards') return cardsView();
   if (h === 'olymp') return olympView();
+  if (h === 'mat') return materialsView();
   if (h === 'profile') return profileView();
   if (h === 'admin') return adminView();
   if (store.get(testKey())) {
