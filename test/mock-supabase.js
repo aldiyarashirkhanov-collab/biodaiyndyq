@@ -14,17 +14,23 @@
     const b = {
       select(c) { if (op === 'select') cols = c; return b; }, order(k, o) { if (!ord) ord = [k, o?.ascending !== false]; return b; }, limit(n) { rng = [0, n - 1]; return b; }, range(a, z) { rng = [a, z]; return b; },
       lt(k, v) { filters.push(r => r[k] < v); return b; },
+      gte(k, v) { filters.push(r => r[k] >= v); return b; },
       ilike(k, pat) { const rx = new RegExp('^' + pat.replace(/[.*+?^${}()|[\]]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$', 'is'); filters.push(r => rx.test(String(r[k] ?? ''))); return b; },
       eq(k, v) { filters.push(r => r[k] === v); return b; }, in(k, v) { filters.push(r => v.includes(r[k])); return b; },
       contains(k, v) { filters.push(r => v.every(x => (r[k] || []).includes(x))); return b; },
       maybeSingle() { single = true; return b; }, single() { single = true; return b; },
-      insert(v) { op = 'insert'; payload = v; return b; }, update(v) { op = 'update'; payload = v; return b; }, delete() { op = 'delete'; return b; }, upsert(v) { op = 'insert'; payload = v; return b; },
+      insert(v) { op = 'insert'; payload = v; return b; }, update(v) { op = 'update'; payload = v; return b; }, delete() { op = 'delete'; return b; }, upsert(v) { op = 'upsert'; payload = v; return b; },
       then(ok, no) { return Promise.resolve(run()).then(ok, no); }
     };
     function run() {
       if (!(table in db)) return { data: null, error: { code: 'PGRST205', message: `Could not find the table 'public.${table}' in the schema cache` } };
       const m = r => filters.every(f => f(r));
-      if (op === 'insert') { [].concat(payload).forEach(v => db[table].push({ id: ++seq, created_at: new Date().toISOString(), chapter_ids: [], ...v })); return { data: null, error: null }; }
+      if (op === 'insert' || op === 'upsert') {
+        const pk = /^study_(live|prefs)$/.test(table) ? 'user_id' : table === 'questions' ? null : 'id', made = [];
+        [].concat(payload).forEach(v => { const old = op === 'upsert' && pk && v[pk] != null && db[table].find(r => r[pk] === v[pk]);
+          if (old) { Object.assign(old, v); made.push(old); } else { const r = { id: ++seq, created_at: new Date().toISOString(), chapter_ids: [], ...v }; db[table].push(r); made.push(r); } });
+        return { data: single ? made[0] : made, error: null };
+      }
       if (op === 'update') { db[table].filter(m).forEach(r => Object.assign(r, payload)); return { data: null, error: null }; }
       if (op === 'delete') { db[table] = db[table].filter(r => !m(r)); return { data: null, error: null }; }
       if (cols && window.__NOCOL && cols.split(',').some(c => window.__NOCOL.includes(c.trim()))) return { data: null, error: { code: '42703', message: 'column questions.level does not exist' } };
