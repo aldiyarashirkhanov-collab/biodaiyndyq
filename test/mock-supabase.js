@@ -50,6 +50,12 @@
   }; } };
   window.supabase = { createClient: () => ({
     from: q, storage,
+    functions: { invoke: async (name, { body }) => {
+      if (!window.__AI) return { data: null, error: { name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function' } };
+      await new Promise(r => setTimeout(r, 30));
+      try { return { data: await window.__AI(body), error: null }; }
+      catch (e) { return { data: null, error: { name: 'FunctionsHttpError', message: 'Edge Function returned a non-2xx status code', context: new Response(JSON.stringify({ error: e.message }), { status: e.status || 500 }) } }; }
+    } },
     rpc: async (n, a) => (n in rpcs ? { data: typeof rpcs[n] === 'function' ? rpcs[n](a, db) : rpcs[n], error: null } : { data: null, error: { message: 'no rpc ' + n } }),
     auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }), onAuthStateChange() {}, signOut: async () => ({}) }
   }) };

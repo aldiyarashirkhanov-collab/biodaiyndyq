@@ -453,6 +453,30 @@ a.tbtn{display:grid;place-items:center;color:var(--ink);text-decoration:none}
 .ostudy{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);margin-top:12px}
 .ostudy .ai{font-size:24px}.ostudy .bar{display:block}.ostudy .btn{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:520px){.ostudy{flex-wrap:wrap}.ostudy .btn{width:100%;justify-content:center}}
+/* ===== Этап 4: AI ===== */
+.ochip{display:inline-block;margin-top:14px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 12px;font-size:14px;color:#cfe5dc}.ochip:empty{display:none}
+.aibar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.aib{border-color:var(--line)}
+.aiout:empty{display:none}.aiout{margin-top:10px}
+.aitxt{background:light-dark(#f3f0ff,#1c1a2e);border:1px solid light-dark(#e2dcff,#2d2948);border-radius:14px;padding:12px 14px;line-height:1.55;font-size:15px}
+.aitxt p{margin:0 0 8px}.aitxt p:last-child{margin:0}.aitxt ul,.aitxt ol{margin:4px 0 8px;padding-left:20px}.aitxt li{margin:2px 0}
+.aitxt code{background:var(--soft);padding:1px 5px;border-radius:5px}
+.aiload{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;padding:8px 2px}.aiload .spin{width:18px;height:18px;margin:0}
+.aierr{background:var(--badbg);color:var(--bad);border-radius:12px;padding:10px 12px;font-size:14px}
+.sim{display:grid;gap:12px}.simq b{display:block;margin-bottom:6px;font-weight:600}.simw{font-size:14px;color:var(--mute);margin-top:6px}
+.qhint{margin:10px 0 0}
+.aigrid{display:grid;gap:12px;margin-top:4px}@media(min-width:1000px){.aigrid{grid-template-columns:1.5fr 1fr;align-items:start}}
+.chatc{display:flex;flex-direction:column;gap:10px}
+.chat{display:flex;flex-direction:column;gap:10px;max-height:min(56vh,560px);min-height:140px;overflow:auto;padding:4px 2px}
+.msg{max-width:88%;border-radius:16px;padding:10px 13px;line-height:1.5;font-size:15px;white-space:pre-wrap}
+.msg.user{align-self:flex-end;background:var(--g);color:var(--on-g);border-bottom-right-radius:5px}
+.msg.model{align-self:flex-start;background:var(--soft);border-bottom-left-radius:5px;white-space:normal}.msg.model .aitxt{background:none;border:0;padding:0}
+.msg .spin{width:18px;height:18px;margin:2px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px}.sugg[hidden]{display:none}
+.chatf{display:flex;gap:8px;align-items:flex-end}.chatf textarea{flex:1;margin:0;min-height:48px;resize:vertical}.chatf .btn{min-height:48px;min-width:52px;justify-content:center}
+.aiw{margin:0;padding-left:18px;line-height:1.6;color:var(--mute)}
+.aiset .steps{margin:10px 0 0;padding-left:22px;display:grid;gap:12px;line-height:1.5}
+.aiset .steps .row{margin-top:6px;gap:8px}.aiset .steps li.done{color:var(--mute)}.aiset .steps li.done b::after{content:' ✓';color:var(--g)}
+.aiset code{background:var(--soft);padding:1px 6px;border-radius:6px}
 </style>
 </head>
 <body>
@@ -801,7 +825,7 @@ function toggleTheme() {
   $$('[data-theme-btn]').forEach(b => { b.innerHTML = ico(t === 'dark' ? 'sun' : 'moon'); b.title = t === 'dark' ? 'Светлая тема' : 'Тёмная тема'; });
 }
 const themeBtn = () => `<button class="tbtn" data-theme-btn title="${curTheme() === 'dark' ? 'Светлая тема' : 'Тёмная тема'}" aria-label="Сменить тему">${ico(curTheme() === 'dark' ? 'sun' : 'moon')}</button>`;
-const navLink = (k, active) => `<a href="#${k}" class="${k === active ? 'on' : ''}" ${k === active ? 'aria-current="page"' : ''}>${ico(k)}<span>${NAVT[k]}</span>${k === 'journal' ? jBadge() : ''}${k === 'ai' ? '<i class="soon">скоро</i>' : ''}</a>`;
+const navLink = (k, active) => `<a href="#${k}" class="${k === active ? 'on' : ''}" ${k === active ? 'aria-current="page"' : ''}>${ico(k)}<span>${NAVT[k]}</span>${k === 'journal' ? jBadge() : ''}</a>`;
 function sideChapters() {
   if (!chapters.length) return '';
   return `<div class="sh">Главы Кэмпбелла</div><div class="schs">${chapters.filter(c => Number(cstats[c.id]?.with_answers)).map(c => {
@@ -1452,15 +1476,191 @@ async function studyCard() {
     <span class="btn ${s ? 'sec' : ''}">${s ? (s.runFrom ? 'Идёт ' + fmtTime(stNow(s)) : 'На паузе') : '▶ Таймер'}</span></a>`;
 }
 
-// ================== AI (скоро) ==================
-function aiView() {
-  shell('ai', `<div class="ohero"><div class="ohx" aria-hidden="true">${logoMark(220)}</div><div class="ok1">Скоро</div><h1>AI-помощник</h1>
-    <p>Будет объяснять вопросы после теста, разбирать темы простым языком, давать подсказки и советовать, что повторить по твоим ошибкам.</p></div>
-    <div class="acts"><div class="act"><span class="ai">💡</span><b>«Объясни» под вопросом</b><small>почему верный ответ именно такой</small></div>
-    <div class="act"><span class="ai">💬</span><b>Чат «Объясни тему»</b><small>глава или понятие простыми словами</small></div>
-    <div class="act"><span class="ai">🎯</span><b>Советы по ошибкам</b><small>какие главы и темы повторить</small></div>
-    <div class="act"><span class="ai">🧩</span><b>Подсказки</b><small>наводящий намёк без ответа</small></div></div>`);
+// ================== AI-помощник (Gemini через функцию Supabase «ai») ==================
+// Ключа Gemini на странице нет: всё идёт через sb.functions.invoke('ai'), функция сама проверяет вход, лимит и кэш.
+const AI_LIMIT = 30;
+const aiMem = new Map();                       // ответы этой сессии: не перерисовывать и не спрашивать снова
+const aiChat = { ch: '', msgs: [] };           // чат живёт до перезагрузки страницы
+let aiLeft = null;                             // сколько новых запросов осталось сегодня (null — без лимита/неизвестно)
+const aiDay = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Almaty' });
+const projectRef = () => (CFG.SUPABASE_URL.match(/\/\/([^.]+)/) || [])[1] || '';
+
+// Простая разметка: **жирный**, списки «- » и «1. », абзацы. Сначала экранируем — HTML из ответа не пройдёт.
+function md(t) {
+  const lines = esc(String(t || '')).replace(/\r/g, '').split('\n');
+  let html = '', list = null;
+  const inl = s => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  const close = () => { if (list) { html += `</${list}>`; list = null; } };
+  for (const raw of lines) {
+    const l = raw.trim(); let m;
+    if (!l) { close(); continue; }
+    if ((m = l.match(/^[-*•]\s+(.*)/))) { if (list !== 'ul') { close(); html += '<ul>'; list = 'ul'; } html += `<li>${inl(m[1])}</li>`; continue; }
+    if ((m = l.match(/^\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); html += '<ol>'; list = 'ol'; } html += `<li>${inl(m[1])}</li>`; continue; }
+    close(); html += `<p>${inl(l.replace(/^#+\s*/, ''))}</p>`;
+  }
+  close(); return `<div class="aitxt">${html}</div>`;
 }
+
+async function aiCall(action, body = {}) {
+  const { data, error } = await sb.functions.invoke('ai', { body: { action, ...body } });
+  if (error) {
+    let msg = '', st = error.context?.status;
+    try { const j = await error.context.json(); msg = j.error || j.message || ''; } catch {}
+    if (error.name === 'FunctionsFetchError' || error.name === 'FunctionsRelayError' || (st === 404 && !/не найден/.test(msg)))
+      throw Object.assign(new Error(me?.is_admin ? 'AI ещё не подключён: разверни функцию «ai» в Supabase (инструкция на странице AI).' : 'AI пока не подключён — админ скоро его включит.'), { setup: true });
+    throw Object.assign(new Error(msg || error.message || 'Ошибка AI'), { status: st });
+  }
+  if (data && 'left' in data && data.left !== null && data.left !== undefined) { aiLeft = data.left; aiUsageChip(); }
+  return data;
+}
+async function aiLoadUsage() {
+  if (me.is_admin) { aiLeft = null; return; }
+  const { data, error } = await sb.from('ai_usage').select('used').eq('user_id', me.id).eq('day', aiDay()).maybeSingle();
+  aiLeft = error ? null : AI_LIMIT - (data?.used || 0);
+}
+function aiUsageChip() {
+  $$('[data-ai-left]').forEach(el => { el.textContent = me.is_admin ? 'без лимита (админ)' : aiLeft === null ? '' : `осталось ${aiLeft} из ${AI_LIMIT} на сегодня`; });
+}
+const aiErr = e => `<div class="aierr">${esc(e.message || e)}</div>`;
+// Кнопка → загрузка → ответ в коробке box
+async function aiInto(box, key, run, render = md) {
+  if (aiMem.has(key)) { box.innerHTML = render(aiMem.get(key)); return; }
+  box.innerHTML = `<div class="aiload"><span class="spin"></span> AI думает…</div>`;
+  try { const r = await run(); const v = r.items || r.text; aiMem.set(key, v); box.innerHTML = render(v); }
+  catch (e) { box.innerHTML = aiErr(e); }
+}
+
+// «5 похожих»: мини-тренировка, без очков рейтинга
+function simHtml(items, qid) {
+  return `<div class="sim" data-sim="${qid}"><div class="small muted">Тренировка от AI — в рейтинг не идёт. Проверяй себя, ответы могут быть неточными.</div>
+    ${items.map((x, i) => `<div class="simq" data-i="${i}"><b>${i + 1}. ${esc(x.q)}</b><div class="optl">${x.options.map((o, j) => `<button class="opt" data-o="${j}"><span class="L">${'ABCDE'[j]}</span><span>${esc(o)}</span></button>`).join('')}</div><div class="simw" hidden>${esc(x.why)}</div></div>`).join('')}
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="small muted" data-score></span><button class="btn sm ghost" data-more="${qid}">Ещё 5 (новый запрос)</button></div></div>`;
+}
+function bindSim(box, items, qid) {
+  let right = 0, done = 0;
+  $$('.simq', box).forEach(el => $$('.opt', el).forEach(b => b.onclick = () => {
+    if (el.dataset.done) return; el.dataset.done = 1; done++;
+    const x = items[+el.dataset.i], pick = +b.dataset.o;
+    $$('.opt', el).forEach(o => { o.disabled = true; if (+o.dataset.o === x.answer) o.classList.add('ok'); });
+    if (pick === x.answer) right++; else b.classList.add('bad');
+    $('.simw', el).hidden = false;
+    $('[data-score]', box).textContent = `верно ${right} из ${done}`;
+  }));
+  const more = $('[data-more]', box);
+  if (more) more.onclick = async () => {
+    more.disabled = true; more.textContent = 'AI думает…';
+    try { const r = await aiCall('similar', { question_id: qid, fresh: true }); aiMem.set('s' + qid, r.items); box.innerHTML = simHtml(r.items, qid); bindSim(box, r.items, qid); }
+    catch (e) { more.disabled = false; more.textContent = 'Ещё 5 (новый запрос)'; toast(e.message); }
+  };
+}
+// Кнопки «Объясни» и «5 похожих» под вопросом (разбор теста, журнал ошибок)
+const aiBar = (qid, chosen) => `<div class="aibar"><button class="btn sm ghost aib" data-aix="${qid}" data-ch="${esc(chosen || '')}">✨ Объясни</button><button class="btn sm ghost aib" data-ais="${qid}">🔁 5 похожих</button></div><div class="aiout" data-aio="${qid}"></div>`;
+function bindAI(root) {
+  $$('[data-aix]', root).forEach(b => b.onclick = () => {
+    const qid = +b.dataset.aix, ch = b.dataset.ch, box = root.querySelector(`[data-aio="${qid}"]`);
+    aiInto(box, `x${qid}:${ch}`, () => aiCall('explain', { question_id: qid, chosen: ch }));
+  });
+  $$('[data-ais]', root).forEach(b => b.onclick = async () => {
+    const qid = +b.dataset.ais, box = root.querySelector(`[data-aio="${qid}"]`);
+    await aiInto(box, 's' + qid, () => aiCall('similar', { question_id: qid }), items => simHtml(items, qid));
+    if (aiMem.has('s' + qid)) bindSim(box, aiMem.get('s' + qid), qid);
+  });
+  // уже открытые раньше ответы показываем сразу
+  $$('[data-aio]', root).forEach(box => {
+    const qid = box.dataset.aio, ch = root.querySelector(`[data-aix="${qid}"]`)?.dataset.ch ?? '';
+    if (aiMem.has(`x${qid}:${ch}`)) box.innerHTML = md(aiMem.get(`x${qid}:${ch}`));
+  });
+}
+// Совет по ошибкам — диалог (журнал, после теста, страница AI)
+function adviceDialog() {
+  dialog(`<h2>🎯 Совет по ошибкам</h2><p class="small muted">AI смотрит на твою точность по главам и темам и советует, что повторить.</p><div id="adv"></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn sm ghost" data-r>↻ Новый совет</button><button class="btn" data-n>Закрыть</button></div>`, (d, close) => {
+    $('[data-n]', d).onclick = close;
+    const load = fresh => { if (fresh) aiMem.delete('adv'); aiInto($('#adv', d), 'adv', () => aiCall('advice', { fresh })); };
+    $('[data-r]', d).onclick = () => load(true);
+    load(false);
+  });
+}
+// Подсказка во время теста (не в олимпиадном режиме и не в турах)
+const hintAllowed = t => !['exam', 'tour'].includes(t.mode);
+
+// ---------- страница AI ----------
+async function aiView() {
+  const view = shell('ai', loading());
+  await aiLoadUsage();
+  let st = null;
+  try { st = await aiCall('ping'); } catch (e) { st = { error: e.message, setup: e.setup }; }
+  const ready = st && st.ok && st.key;
+  const ref = projectRef();
+  const setup = me.is_admin && !ready ? `<section class="card aiset"><h2>Подключить AI — один раз, ~10 минут</h2>
+      <p class="small muted">Ключ Gemini хранится только в секретах Supabase и в код сайта не попадает. Лимит — ${AI_LIMIT} новых запросов в день на ученика, у тебя без лимита.</p>
+      <ol class="steps">
+        <li class="${st?.ok ? 'done' : ''}"><b>База.</b> Нажми «Скопировать SQL» → открой SQL Editor → вставь → <b>Run</b>.
+          <div class="row"><button class="btn sm" id="cps4">Скопировать SQL</button><a class="btn sm sec" href="${sqlEditorUrl()}" target="_blank" rel="noopener">SQL Editor ↗</a></div></li>
+        <li class="${st?.ok ? 'done' : ''}"><b>Функция.</b> Нажми «Скопировать код функции». Открой Edge Functions → <b>Deploy a new function</b> → <b>Via Editor</b>. Назови её <code>ai</code> (маленькими буквами), удали пример, вставь код → <b>Deploy function</b>.
+          <div class="row"><button class="btn sm" id="cpfn">Скопировать код функции</button><a class="btn sm sec" href="https://supabase.com/dashboard/project/${esc(ref)}/functions" target="_blank" rel="noopener">Edge Functions ↗</a></div></li>
+        <li class="${st?.key ? 'done' : ''}"><b>Ключ Gemini.</b> Открой Google AI Studio → <b>Create API key</b> → скопируй ключ.
+          <div class="row"><a class="btn sm sec" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio ↗</a></div></li>
+        <li class="${st?.key ? 'done' : ''}"><b>Секрет.</b> Edge Functions → <b>Secrets</b> → Add new secret: имя <code>GEMINI_API_KEY</code>, значение — твой ключ → <b>Save</b>. Ключ никуда больше не вставляй и никому не отправляй.
+          <div class="row"><a class="btn sm sec" href="https://supabase.com/dashboard/project/${esc(ref)}/functions/secrets" target="_blank" rel="noopener">Secrets ↗</a></div></li>
+        <li><b>Проверка.</b> Обнови эту страницу — эта карточка исчезнет, а в чате ответит AI.</li>
+      </ol>${st?.error ? `<p class="small muted">Сейчас: ${esc(st.error)}</p>` : ''}</section>` : '';
+  const chOpts = chapters.length ? chapters : (await loadChapters().catch(() => null), chapters);
+  view.innerHTML = `<section class="ohero"><div class="ohx" aria-hidden="true">${logoMark(220)}</div><div class="ok1">Gemini · по Кэмпбеллу</div><h1>AI-помощник</h1>
+      <p>Объясняет темы простым языком, разбирает вопросы после теста, даёт подсказки и советует, что повторить.</p><span class="ochip" data-ai-left></span></section>
+    ${setup}${!ready && !me.is_admin ? `<div class="card"><p style="margin:0">AI пока не подключён — админ скоро его включит.</p></div>` : ''}
+    <div class="aigrid">
+      <section class="card chatc"><div class="row" style="justify-content:space-between;gap:10px"><h2 style="margin:0">💬 Объясни тему</h2>
+        <select id="aich" aria-label="Глава для контекста" style="width:auto;max-width:60%"><option value="">Без привязки к главе</option>${chOpts.map(c => `<option value="${c.id}" ${String(c.id) === String(aiChat.ch) ? 'selected' : ''}>Гл. ${c.id}. ${esc(c.title)}</option>`).join('')}</select></div>
+        <div class="chat" id="chat"></div>
+        <div class="sugg" id="sugg">${['Объясни гликолиз простыми словами', 'Чем митоз отличается от мейоза?', 'Как запомнить цикл Кребса?', 'Дай 3 вопроса на проверку по этой главе'].map(s => `<button class="chip" data-sg="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+        <form class="chatf" id="chatf"><textarea id="chatq" rows="2" maxlength="2000" placeholder="Спроси про любую тему по биологии…" aria-label="Вопрос"></textarea><button class="btn" id="chats" aria-label="Отправить">➤</button></form>
+        <div class="row" style="justify-content:space-between"><span class="small muted">Каждое сообщение — 1 запрос. История живёт до перезагрузки страницы.</span><button class="lnk small" id="chatc">очистить</button></div></section>
+      <section class="card"><h2 style="margin:0 0 6px">🎯 Совет по ошибкам</h2><p class="small muted" style="margin:0 0 10px">Что повторить по твоим ошибкам и слабым темам. Один совет в день — бесплатно открывать снова.</p><div id="advbox"><button class="btn" id="advgo">Получить совет</button></div>
+        <h3 style="margin:18px 0 6px">Где ещё есть AI</h3><ul class="small aiw"><li><b>✨ Объясни</b> и <b>🔁 5 похожих</b> — в разборе после теста и в журнале ошибок</li><li><b>💡 Подсказка</b> — во время теста (кроме режима олимпиады и туров)</li></ul></section>
+    </div>`;
+  aiUsageChip();
+  $('#cps4', view) && ($('#cps4', view).onclick = () => copySql('sql/stage4.sql', /ai_take/));
+  $('#cpfn', view) && ($('#cpfn', view).onclick = () => copySql('supabase/functions/ai/index.ts', /Deno\.serve/));
+  $('#advgo', view).onclick = () => aiInto($('#advbox', view), 'adv', () => aiCall('advice'));
+  if (aiMem.has('adv')) $('#advbox', view).innerHTML = md(aiMem.get('adv'));
+  const chat = $('#chat', view), q = $('#chatq', view);
+  const drawChat = () => {
+    chat.innerHTML = aiChat.msgs.length ? aiChat.msgs.map(m => `<div class="msg ${m.role}">${m.role === 'model' ? md(m.text) : esc(m.text)}</div>`).join('') : `<p class="small muted" style="text-align:center;margin:18px 0">Спроси что угодно по биологии — например, выбери подсказку ниже.</p>`;
+    $('#sugg', view).hidden = aiChat.msgs.length > 0; chat.scrollTop = 1e9;
+  };
+  const send = async text => {
+    text = text.trim(); if (!text) return;
+    aiChat.msgs.push({ role: 'user', text }); q.value = ''; drawChat();
+    chat.insertAdjacentHTML('beforeend', `<div class="msg model" id="typing"><span class="spin"></span></div>`); chat.scrollTop = 1e9;
+    $('#chats', view).disabled = true;
+    try { const r = await aiCall('chat', { messages: aiChat.msgs.slice(), chapter_id: aiChat.ch ? +aiChat.ch : null }); aiChat.msgs.push({ role: 'model', text: r.text }); }
+    catch (e) { aiChat.msgs.pop(); q.value = text; toast(e.message); }
+    $('#chats', view).disabled = false; drawChat();
+  };
+  $('#chatf', view).onsubmit = e => { e.preventDefault(); send(q.value); };
+  q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(hover:none)').matches) { e.preventDefault(); send(q.value); } };
+  $$('[data-sg]', view).forEach(b => b.onclick = () => send(b.dataset.sg));
+  $('#aich', view).onchange = e => { aiChat.ch = e.target.value; };
+  $('#chatc', view).onclick = () => { aiChat.msgs = []; drawChat(); };
+  drawChat();
+}
+
+// ---------- админ: уровни через AI ----------
+async function aiLevels(box) {
+  box.innerHTML = `<div class="log" id="ailg"></div>`; const log = m => { const el = $('#ailg', box); el.textContent += m + '\n'; el.scrollTop = 1e9; };
+  let total = 0;
+  for (const c of chapters) {
+    for (let i = 0; i < 30; i++) {
+      let r; try { r = await aiCall('levels', { chapter_id: c.id }); } catch (e) { log(`⚠ Гл. ${c.id}: ${e.message}`); if (e.setup || e.status === 429) return; break; }
+      total += r.done; if (r.done) log(`Гл. ${c.id}: +${r.done}${r.left ? `, осталось ${r.left}` : ' ✓'}`);
+      if (!r.left || !r.done) break;
+    }
+  }
+  qmeta = null;
+  log(total ? `Готово: AI оценил ${total} ${plural(total, 'вопрос', 'вопроса', 'вопросов')}.` : 'Все вопросы уже с уровнем.');
+}
+
 
 function chapterDialog(id) {
   const s = cstats[id], n = Number(s.with_answers);
@@ -1573,12 +1773,18 @@ function testView() {
       <span class="timer" id="tm">${clock()}</span><button class="btn sm" id="fin">Завершить</button></div>
       <div class="bar" style="margin-top:8px"><i style="width:${100 * done / t.qs.length}%"></i></div></div>
       <div class="q"><div class="qhead">Вопрос ${t.idx + 1} из ${t.qs.length} · ${qLabel(q)}${lvlBadge(q)}${qTools(q)}</div>
-      <div class="qbody">${clean(q.body)}</div>
+      <div class="qbody">${clean(q.body)}</div>${hintAllowed(t) ? `<div class="qhint">${t.hints?.[q.id] ? md('💡 ' + t.hints[q.id]) : `<button class="btn sm ghost" id="hint">💡 Подсказка AI</button>`}</div>` : ''}
       <div class="optl">${q.options.map(o => `<button class="opt ${t.answers[q.id] === o.l ? 'sel' : ''}" data-l="${o.l}"><span class="L">${o.l}</span><span>${clean(o.h)}</span></button>`).join('')}</div>
       <div class="navq"><button class="btn ghost" id="pv" ${t.idx ? '' : 'disabled'}>← Назад</button>${t.idx < t.qs.length - 1 ? `<button class="btn" id="nx">Далее →</button>` : `<button class="btn" id="fin2">Завершить тест</button>`}</div>
       <div class="pal">${t.qs.map((x, i) => `<button class="${t.answers[x.id] ? 'a' : ''} ${i === t.idx ? 'cur' : ''}" data-i="${i}" aria-label="Вопрос ${i + 1}">${i + 1}</button>`).join('')}</div>
       <p class="small muted" style="margin-top:16px">Прогресс сохраняется — можно закрыть страницу и вернуться. <button class="btn sm ghost" id="ab">Бросить тест</button></p></div>`;
     bindQTools(view, t.qs);
+    const hb = $('#hint', view);
+    if (hb) hb.onclick = async () => {
+      const box = hb.parentElement; box.innerHTML = `<div class="aiload"><span class="spin"></span> AI думает…</div>`;
+      try { const r = await aiCall('hint', { question_id: q.id }); t.hints = { ...(t.hints || {}), [q.id]: r.text }; save(); if (t.qs[t.idx] === q) box.innerHTML = md('💡 ' + r.text); }
+      catch (e) { box.innerHTML = aiErr(e); }
+    };
     $$('.opt', view).forEach(b => b.onclick = () => {
       t.answers[q.id] = b.dataset.l; save();
       if (t.idx < t.qs.length - 1) setTimeout(() => { t.idx++; save(); render(); scrollTo(0, 0); }, 180); else render();
@@ -1629,16 +1835,17 @@ function resultView({ title, qs, chosen, key, correct, total, dur, chapterId, pa
     view.innerHTML = `<div class="card score"><svg class="ring" viewBox="0 0 130 130" aria-hidden="true"><circle cx="65" cy="65" r="${R}" fill="none" stroke="var(--line)" stroke-width="13"/><circle cx="65" cy="65" r="${R}" fill="none" stroke="${pct >= 75 ? 'var(--ok)' : pct >= 50 ? 'var(--acc)' : 'var(--bad)'}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${C * pct / 100} ${C}" transform="rotate(-90 65 65)"/><text x="65" y="73" text-anchor="middle" font-family="Inter" font-size="26" font-weight="600" fill="currentColor">${pct}%</text></svg>
       <div class="grow"><div class="small muted">${esc(title)}</div><div class="big">${correct} / ${total}</div><div>${msg}</div><div class="small muted">Время: ${fmtTime(dur || 0)}</div>
       ${wrongIds.length && !past ? `<a class="jplaque" href="#journal?${chapterId ? 'ch=' + chapterId + '&' : ''}st=new"><b>${wrongIds.length} ${plural(wrongIds.length, 'новая ошибка', 'новые ошибки', 'новых ошибок')} → разобрать</b><small>записаны в журнал${chapterId ? ' · ' + esc(chTitle(chapterId)) : ''}; ещё вернутся в повторении завтра</small></a>` : ''}
-      <div class="row" style="margin-top:12px">${wrongIds.length ? `<button class="btn" id="rw">Перерешать ошибки (${wrongIds.length})</button>` : ''}<a class="btn sec" href="${tour ? '#olymp' : '#tests'}">${tour ? 'К олимпиадам' : 'К главам'}</a></div></div></div>
+      <div class="row" style="margin-top:12px">${wrongIds.length ? `<button class="btn" id="rw">Перерешать ошибки (${wrongIds.length})</button>` : ''}<a class="btn sec" href="${tour ? '#olymp' : '#tests'}">${tour ? 'К олимпиадам' : 'К главам'}</a>${wrongIds.length ? '<button class="btn ghost" id="radv">🎯 Совет по ошибкам</button>' : ''}</div></div></div>
       <div class="row rvh" style="margin:22px 0 4px;justify-content:space-between"><h2 style="margin:0">Разбор</h2><div class="seg"><button data-f="0" class="${onlyWrong ? '' : 'on'}">Все</button><button data-f="1" class="${onlyWrong ? 'on' : ''}">Ошибки</button></div></div>
       ${qs.filter(q => !onlyWrong || chosen[q.id] !== key[q.id]).map(q => {
         const ok = chosen[q.id] === key[q.id], i = qs.indexOf(q);
         return `<div class="rv"><div class="qhead">${i + 1}. ${qLabel(q)} <span class="tag ${ok ? 'ok' : 'bad'}">${ok ? 'верно' : chosen[q.id] ? 'ошибка' : 'нет ответа'}</span>${qTools(q)}</div>
-        <div class="qbody">${clean(q.body)}</div><div class="optl">${q.options.map(o => `<button class="opt ${o.l === key[q.id] ? 'ok' : o.l === chosen[q.id] ? 'bad' : ''}" disabled><span class="L">${o.l}</span><span>${clean(o.h)}</span></button>`).join('')}</div></div>`;
+        <div class="qbody">${clean(q.body)}</div><div class="optl">${q.options.map(o => `<button class="opt ${o.l === key[q.id] ? 'ok' : o.l === chosen[q.id] ? 'bad' : ''}" disabled><span class="L">${o.l}</span><span>${clean(o.h)}</span></button>`).join('')}</div>${aiBar(q.id, chosen[q.id])}</div>`;
       }).join('')}`;
     $$('[data-f]', view).forEach(b => b.onclick = () => { onlyWrong = b.dataset.f === '1'; draw(); });
     if (chapterId && chapterId < 1000 && wrongIds.length) { $('.score', view).insertAdjacentHTML('afterend', '<div id="rmat"></div>'); chapterMaterials($('#rmat', view), chapterId); }
-    bindQTools(view, qs);
+    bindQTools(view, qs); bindAI(view);
+    $('#radv', view) && ($('#radv', view).onclick = adviceDialog);
     const rw = $('#rw', view);
     if (rw) rw.onclick = () => {
       const sub = qs.filter(q => wrongIds.includes(q.id));
@@ -1682,7 +1889,7 @@ async function journalView(params) {
     const rows = await rpc('my_journal', { p_chapter: f.ch ? +f.ch : null, p_status: f.st, p_sort: f.sort });
     const total = cnt('all');
     let shown = 0; const PAGE = 25;
-    view.innerHTML = `<h1>Журнал ошибок</h1>
+    view.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-start"><h1>Журнал ошибок</h1>${total ? '<button class="btn sec" id="jadv">🎯 Совет AI</button>' : ''}</div>
       <p class="muted" style="margin-top:-4px">${total ? `${cnt('new')} не разобрано · ${cnt('reviewed')} разобрано · ${cnt('fixed')} исправлено` : 'Пока пусто: ошибки из тестов будут появляться здесь сами.'}</p>
       <div class="seg tabs4 jst" role="tablist">${J_ST.map(([k, t]) => `<button data-st="${k}" class="${k === f.st ? 'on' : ''}" role="tab" aria-selected="${k === f.st}">${t}<small>${cnt(k, f.ch)}</small></button>`).join('')}</div>
       <div class="jfil"><div><label for="jch">Глава</label><select id="jch"><option value="">Все главы (${cnt(f.st)})</option>${chs.map(c => `<option value="${c}" ${String(c) === String(f.ch) ? 'selected' : ''}>${esc(chTitle(c))} (${cnt(f.st, c)})</option>`).join('')}</select></div>
@@ -1693,6 +1900,7 @@ async function journalView(params) {
     if (f.ch) chapterMaterials($('#jmat', view), +f.ch);
     const setF = ch => { Object.assign(f, ch); store.set('tb_jf', f); location.hash === '#journal' ? journalView(new URLSearchParams()) : (location.hash = '#journal'); };
     $$('[data-st]', view).forEach(b => b.onclick = () => setF({ st: b.dataset.st }));
+    $('#jadv', view) && ($('#jadv', view).onclick = adviceDialog);
     $('#jch', view).onchange = e => setF({ ch: e.target.value });
     $('#jso', view).onchange = e => setF({ sort: e.target.value });
     const jre = $('#jre', view);
@@ -1709,6 +1917,7 @@ async function journalView(params) {
         <div class="qbody">${lazyImg(clean(r.body))}</div>
         <div class="optl">${(r.options || []).map(o => `<div class="opt ${o.l === r.answer ? 'ok' : o.l === mine ? 'bad' : ''}"><span class="L">${o.l}</span><span>${lazyImg(clean(o.h))}</span></div>`).join('')}</div>
         <div class="jans"><span class="jmine">Мой ответ: <b>${mine ? esc(mine) : 'нет ответа'}</b></span><span class="jright">Правильный: <b>${esc(r.answer || '—')}</b></span></div>
+        ${r.answer ? aiBar(r.question_id, mine) : ''}
         <label for="jn${r.question_id}">Почему ошибся / правило</label>
         <textarea id="jn${r.question_id}" class="jnote" maxlength="4000" rows="3" placeholder="Например: путаю митоз и мейоз — кроссинговер только в профазе I мейоза">${esc(r.note || '')}</textarea>
         <div class="row jfoot"><span class="jsave small muted">${r.note ? 'Сохранено ✓' : 'Сохраняется само'}</span><span class="grow"></span>${jBtn(r.status)}</div>
@@ -1719,7 +1928,7 @@ async function journalView(params) {
       list.insertAdjacentHTML('beforeend', part.map(card).join(''));
       $('#jmore', view).innerHTML = shown < rows.length ? `<button class="btn ghost full" id="jm">Показать ещё (${rows.length - shown})</button>` : '';
       const jm = $('#jm', view); if (jm) jm.onclick = more;
-      bindQTools(list, rows.map(r => ({ id: r.question_id, chapter_id: r.chapter_id, num: r.num, body: r.body })));
+      bindQTools(list, rows.map(r => ({ id: r.question_id, chapter_id: r.chapter_id, num: r.num, body: r.body }))); bindAI(list);
     };
     more();
     list.addEventListener('input', e => {
@@ -2298,7 +2507,9 @@ async function adminView() {
   view.innerHTML = `<h1>Админка</h1>
   <div class="sect card" id="lvc"><h2>Уровни сложности и поиск</h2>${lvOk
     ? `<p class="muted small">Выбери docx глав (те же файлы, что и для загрузки). Сайт возьмёт из них только уровни — строки «Навык / Skill / Bloom's Taxonomy» — и проставит их вопросам. Текст вопросов, ответы и правки не меняются.</p>
-       <input type="file" id="lvf" accept=".docx" multiple><div id="lvlog"></div>`
+       <input type="file" id="lvf" accept=".docx" multiple><div id="lvlog"></div>
+       <p class="muted small" style="margin:16px 0 8px">Вопросам, у которых в docx нет такой строки, уровень может поставить AI (поле level_ai; уровень из docx важнее). Работает после подключения AI. Если Gemini попросит подождать — нажми ещё раз через минуту, продолжит с того же места.</p>
+       <button class="btn sec" id="lvai">✨ Проставить остальные уровни через AI</button><div id="lvailog"></div>`
     : `<p class="muted small">Нужно один раз обновить базу, чтобы появились уровни (Лёгкий · Средний · Сложный) и полный поиск по вопросам.</p>
        <ol class="small" style="padding-left:20px;line-height:1.6;margin:8px 0 12px"><li>Нажми «Скопировать SQL».</li><li>Открой SQL Editor → вставь → нажми <b>Run</b>.</li><li>Обнови эту страницу — здесь появится загрузка уровней из docx.</li></ol>
        <div class="row"><button class="btn" id="cps2">Скопировать SQL</button><a class="btn sec" href="${sqlEditorUrl()}" target="_blank" rel="noopener">Открыть SQL Editor ↗</a></div>`}</div>
@@ -2347,6 +2558,7 @@ async function adminView() {
   drawReports();
   $('#cps2', view) && ($('#cps2', view).onclick = () => copySql('sql/stage2.sql', /search_questions/));
   $('#lvf', view) && ($('#lvf', view).onchange = e => importLevels([...e.target.files], $('#lvlog', view)));
+  $('#lvai', view) && ($('#lvai', view).onclick = e => { e.target.disabled = true; aiLevels($('#lvailog', view)).finally(() => { e.target.disabled = false; }); });
 
   // --- импорт docx ---
   let parsed = [];
