@@ -8,6 +8,7 @@
   const files = window.__FILES = {};
   let seq = 100;
   const rpcs = { chapter_stats: [{ chapter_id: 28, questions: 40, with_answers: 40 }, { chapter_id: 30, questions: 20, with_answers: 20 }], my_chapter_progress: [], my_journal_counts: [], user_streaks: [], my_topic_stats: [], leaderboard: [], leaderboard_all: [], my_review_summary: [] };
+  Object.assign(rpcs, window.__RPC || {});
   function q(table) {
     let rows = () => (db[table] || []), filters = [], ord = null, op = 'select', payload = null, single = false;
     const b = {

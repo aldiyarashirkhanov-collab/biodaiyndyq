@@ -48,7 +48,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await p.goto('http://tb.test/#mat'); await p.waitForSelector('.mat');
   assert(await p.locator('.mat').count() === 4, '4 карточки');
   assert(await p.locator('.mnew').count() === 1, 'метка «Новое» у свежего');
-  assert(await p.locator('.bnav a').count() === 7, 'в нижнем меню 7 пунктов');
+  assert(await p.locator('.pill a, .pill button').count() === 5, 'в «таблетке» 5 пунктов');
   await p.screenshot({ path: path.join(out, 'phone-all.png'), fullPage: true });
   await p.click('[data-s=video]'); assert(await p.locator('.mat').count() === 1, 'фильтр «Видео»');
   await p.click('.mat [data-open]'); await p.waitForSelector('.yt iframe');
@@ -73,7 +73,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   assert(!(await p.evaluate(() => window.__DB.materials.some(m => m.title === 'Новая книга'))), 'удаление');
   assert(!(await p.evaluate(() => Object.keys(window.__FILES).some(k => k.startsWith('covers/')))), 'обложка удалена из бакета');
   // окно главы
-  await p.evaluate(() => location.hash = '#home'); await p.waitForSelector('.ch');
+  await p.evaluate(() => location.hash = '#tests'); await p.waitForSelector('.ch');
   await p.locator('.ch', { hasText: 'Протисты' }).first().click(); await p.waitForSelector('#cmat .mchip');
   assert(await p.locator('#cmat .mchip').count() === 2, 'в окне главы 28 — 2 материала');
   await p.screenshot({ path: path.join(out, 'phone-chapter.png') });
