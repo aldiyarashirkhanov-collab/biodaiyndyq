@@ -106,7 +106,7 @@ const yes = async p => { await p.click('.dlg [data-y]'); await p.clock.runFor(80
   p = await open(b, phone, '#home', { state: { sid: 1, sname: 'Химия', mode: 'stopwatch', started: T0 - 3 * 3600e3, acc: 0, runFrom: T0 - 3 * 3600e3, check: T0 - 3 * 3600e3, ask: null, phase: 'work', pacc: 0, phaseFrom: T0 - 3 * 3600e3 } });
   const s3 = await st(p);
   ok(!s3.runFrom && Math.abs(s3.acc - 7200) < 2, 'вкладка закрыта 3 ч без ответа → засчитано 2 ч, пауза');
-  ok(await p.locator('.ostudy').count() === 1, 'карточка «Учёба сегодня» на Обзоре');
+  ok(await p.locator('#hcal').count() === 1, 'календарь учёбы на Обзоре');
   await p.screenshot({ path: path.join(out, 's3-phone-home.png') });
   await p.context().close();
 

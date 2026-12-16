@@ -29,7 +29,7 @@ LAYOUT: шапка + узкая колонка иконок (iPad, компью�
 --ink:light-dark(#1d2321,#eef0ea);--mute:light-dark(#686d66,#9aa197);--line:light-dark(#e4ddcf,#2e332d);
 --g:light-dark(#0b7a5a,#3fcf98);--on-g:light-dark(#ffffff,#06281c);--g2:light-dark(#1d2321,#0c0f0d);--mint:light-dark(#dcefe4,#173328);
 --acc:#f0603f;--ok:light-dark(#0b7a5a,#3fcf98);--bad:light-dark(#d23a2c,#ff7a6e);
---okbg:light-dark(#ddf1e6,#14352a);--badbg:light-dark(#fbe3dc,#3a1a15);--sun:light-dark(#fff2c7,#3a2f10);--sunb:light-dark(#efcf6b,#6a5420);--sunt:light-dark(#5c4300,#f3d98d);
+--okbg:light-dark(#ddf1e6,#14352a);--badbg:light-dark(#fbe3dc,#3a1a15);--sun:light-dark(#fde6de,#3a2f10);--sunb:light-dark(#efad98,#6a5420);--sunt:light-dark(#8a2b16,#f3d98d);
 --g2l:light-dark(#9fd8bf,#1f5c44);--g3l:light-dark(#4fb08a,#2f9a70);
 --sh:none;--r:12px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -161,7 +161,7 @@ table.lb tr.me td{background:var(--mint)}
 .act.hot.calm .ai{color:var(--g)}
 .qtools{float:right;display:inline-flex;gap:4px;margin-top:-4px}
 .ico{border:1.5px solid var(--line);background:var(--bg);color:var(--mute);border-radius:10px;width:34px;height:32px;cursor:pointer;font-size:15px;line-height:1}
-.ico.on{color:#e8a400;border-color:#e8a400}
+.ico.on{color:light-dark(#d2452a,#e8a400);border-color:light-dark(#d2452a,#e8a400)}
 .timer.low{color:var(--bad);font-weight:700}
 .topics{display:grid;gap:12px}
 .tp .tt{font-size:14px;margin-bottom:4px;line-height:1.35}
@@ -381,7 +381,7 @@ main{padding:22px 0 calc(110px + env(safe-area-inset-bottom))}
 /* ===== Этап 2: уровни, поиск, конструктор ===== */
 .lvl{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.4;vertical-align:1px}
 .lvl.l1{background:light-dark(#e3f6ec,#123326);color:light-dark(#0b7a50,#5fe0a6)}
-.lvl.l2{background:light-dark(#fff2d9,#3a2c10);color:light-dark(#9a6200,#ffc55c)}
+.lvl.l2{background:light-dark(#e6ecfb,#3a2c10);color:light-dark(#3b55a3,#ffc55c)}
 .lvl.l3{background:light-dark(#ffe6e0,#3d1d17);color:light-dark(#c2401f,#ff8a6e)}
 a.tbtn{display:grid;place-items:center;color:var(--ink);text-decoration:none}
 .srow{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.srow input{flex:1;min-width:200px;margin:0}.srow .btn{white-space:nowrap;gap:6px}
@@ -436,7 +436,7 @@ a.tbtn{display:grid;place-items:center;color:var(--ink);text-decoration:none}
 @keyframes stp{50%{box-shadow:0 0 0 7px rgba(46,204,113,.05)}}
 .stli.me{border-color:var(--g);background:var(--mint)}
 .stli .rk{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--soft);flex:none}
-.rk.r1{background:#ffd54a;color:#4a3800}.rk.r2{background:#d6dde3;color:#334}.rk.r3{background:#f0b48a;color:#4a2400}
+.rk.r1{background:light-dark(#0b7a5a,#ffd54a);color:light-dark(#fff,#4a3800)}.rk.r2{background:#d6dde3;color:#334}.rk.r3{background:#f0b48a;color:#4a2400}
 .sdot{width:12px;height:12px;border-radius:50%;flex:none;border:0;padding:0}.sdot.big{width:28px;height:28px;cursor:pointer}
 .stweek{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:150px;margin-top:12px;align-items:end}
 .stweek>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
@@ -451,6 +451,20 @@ a.tbtn{display:grid;place-items:center;color:var(--ink);text-decoration:none}
 .hx1{background:light-dark(#c6ecd9,#174433)!important}.hx2{background:light-dark(#8ed8b4,#1d6a4c)!important}.hx3{background:light-dark(#43b886,#24936a)!important}.hx4{background:light-dark(#0b8462,#36c48d)!important}.hx5{background:light-dark(#05553f,#7af0bf)!important}
 .hml{display:flex;align-items:center;gap:3px;justify-content:flex-end;margin-top:8px}.hml i{width:11px;height:11px}
 .hmtab{display:none}@media(min-width:900px){.hmph{display:none}.hmtab{display:block}}
+.hcal{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.hcalh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.hcalh h2{margin:0;font-size:18px}
+.hcalw,.hcalg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.hcalw span{text-align:center;font-size:12px;font-weight:600;color:var(--mute)}
+.hcalg{flex:1;grid-auto-rows:minmax(42px,1fr)}
+.hd{border:2px solid transparent;border-radius:10px;background:var(--soft);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;font:inherit;cursor:pointer;min-height:42px}
+.hd b{font-size:14px;line-height:1}.hd small{font-size:11px;font-weight:700;line-height:1}
+.hd.fut{background:none;border:1.5px dashed var(--line);color:var(--mute);cursor:default}
+.hd.td{border-color:var(--g)}.hd.sel{border-color:var(--ink)}
+.hd.hx3{color:#06281c}.hd.hx4,.hd.hx5{color:light-dark(#fff,#06281c)}
+.hcalb{display:flex;gap:8px}.hcalb .btn{min-height:64px;border-radius:16px;font-size:18px;justify-content:center}.hcalb .hgo{flex:1}
+.hcalb b{font-variant-numeric:tabular-nums}
+.hcals{margin:0;text-align:center}
+@media(max-width:767px){.hcal{min-height:calc(50svh - 24px)}}
 .ostudy{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);margin-top:12px}
 .ostudy .ai{font-size:24px}.ostudy .bar{display:block}.ostudy .btn{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:520px){.ostudy{flex-wrap:wrap}.ostudy .btn{width:100%;justify-content:center}}
@@ -1171,7 +1185,7 @@ async function overviewView() {
   try {
     await loadChapters(); if (repOn === null) await refreshReports();
     const [lb0, rs, atts] = await Promise.all([soft(sb.rpc('leaderboard_all', { p_days: null }), null), soft(sb.rpc('my_review_summary'), null),
-      soft(sb.from('attempts').select('chapter_id,created_at').eq('user_id', me.id).order('created_at', { ascending: false }).limit(30), []), loadExtras(), studyCard().then(x => { scard = x; }, () => {})]);
+      soft(sb.from('attempts').select('chapter_id,created_at').eq('user_id', me.id).order('created_at', { ascending: false }).limit(30), []), loadExtras(), studyData().then(x => { scard = x; }, () => {})]);
     const lb = lb0 || await soft(sb.rpc('leaderboard', { p_days: null, p_chapter: null }), []);
     const mine = (lb || []).find(r => r.user_id === me.id), place = mine ? lb.indexOf(mine) + 1 : null;
     const rsum = rs?.[0] || null, stk = streaks[me.id]?.streak || 0;
@@ -1199,6 +1213,7 @@ async function overviewView() {
     const subl = due ? `Сегодня ${plural(due, 'ждёт', 'ждут', 'ждут')} повторения ${due} ${plural(due, 'вопрос', 'вопроса', 'вопросов')}.` : 'Выбери главу на карте или продолжи с того места, где остановился.';
     view.innerHTML = `<section class="ohi"><div class="ohit"><h1>Сәлем${name ? ', ' + esc(name) : ''} 👋</h1><p>${subl}</p></div>
         <div class="stamps"><div class="stamp st1"><b>${stk ? '🔥 ' + stk : '0'}</b><span>${plural(stk, 'день', 'дня', 'дней')} подряд</span></div><div class="stamp st2"><b>${acc == null ? '—' : acc + '%'}</b><span>точность</span></div><div class="stamp st3"><b>${place ? '#' + place : '—'}</b><span>в рейтинге</span></div></div></section>
+      ${scard ? hcalHtml(scard) : ''}
       ${repNew ? `<button class="card orep" id="orep"><span class="e">📬</span><div class="grow"><b>Админ ответил на ${repNew === 1 ? 'твоё сообщение' : `${repNew} ${plural(repNew, 'твоё сообщение', 'твоих сообщения', 'твоих сообщений')}`} об ошибке</b><small>нажми, чтобы прочитать</small></div><span class="ar">›</span></button>` : ''}
       ${!avail.length ? noChapters() : `
       <div class="ogrid">
@@ -1210,7 +1225,6 @@ async function overviewView() {
           <button id="adv"><span class="e" style="background:var(--mint)">✨</span><div>Совет AI<small>что подтянуть на этой неделе</small></div><span class="ar">›</span></button>
         </div></div>
       </div>
-      ${scard}
       <div class="card omap"><div class="olabel">Карта глав ${COURSES[course].of}<span class="r">${mastered} из ${totalQ} · ${pct}%</span></div><div class="cmap">${cells}</div>
         <div class="cleg"><span><i></i>не начата</span><span><i class="c1"></i>начата</span><span><i class="c2"></i>половина</span><span><i class="c3"></i>освоена</span></div></div>
       <h3 class="gh">Ещё</h3>
@@ -1222,6 +1236,7 @@ async function overviewView() {
       </div>`}`;
     if (!avail.length) return bindNoChapters(view);
     $('#cgo', view).onclick = cont.go;
+    if (scard) hcalBind(view, scard);
     $('#exam', view).onclick = () => mixDialog(true);
     $('#rev', view).onclick = () => startTest({ mode: 'review', chapterIds: allChapters.map(c => c.id), count: 0, title: 'Повторение на сегодня', next: rsum?.next_due });
     $('#bmk', view).onclick = () => startTest({ mode: 'bookmarks', chapterIds: allChapters.map(c => c.id), count: 0, title: 'Закладки' });
@@ -1541,12 +1556,13 @@ function stTick() {
   if (!s) { if (badge) badge.hidden = true; clearInterval(stTicker); stTicker = null; return; }
   const r = stRules(s);
   if (r.done) { stFinish(s, true).then(() => { r.msg && toast(r.msg); if (location.hash === '#timer') timerView(); }); return; }
-  if (r.changed) { stSet(s); if (location.hash === '#timer' && window.stRedraw) stRedraw(); }
+  if (r.changed) { stSet(s); if (location.hash === '#timer' && window.stRedraw) stRedraw(); if ($('#hcal') && window.hcalRedraw) hcalRedraw(); }
   if (r.msg) toast(r.msg);
   if (s.ask && s.runFrom) stAskDialog();
   stBeat(s);
   if (badge) { badge.hidden = false; badge.classList.toggle('pz', !s.runFrom); $('span', badge).textContent = s.mode === 'pomodoro' && s.phase === 'break' ? 'перерыв' : fmtTime(stNow(s)); }
   if (location.hash === '#timer') stDrawClock(s);
+  const hp = $('#hpt'); if (hp) hp.textContent = fmtTime(stNow(s));
 }
 function stEnsureTicker() { if (!stTicker && stGet()) { stTicker = setInterval(stTick, 1000); stTick(); } }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { stTick(); const s = stGet(); if (s?.runFrom && location.hash === '#timer') stWakeLock(true); } });
@@ -1728,16 +1744,63 @@ function goalDialog(cur) {
     };
   });
 }
-// Карточка на «Обзоре»
-async function studyCard() {
-  const s = stGet();
+// Календарь учёбы на «Обзоре», как в YPT: дни месяца закрашены по времени занятий, под ними большая кнопка таймера
+async function studyData() {
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  const [r, p] = await Promise.all([sb.from('study_sessions').select('seconds').gte('started_at', t0.toISOString()), sb.from('study_prefs').select('daily_goal_min').maybeSingle()]);
-  if (r.error && !s) return '';
-  const today = (r.data || []).reduce((a, x) => a + x.seconds, 0), goal = (p.data?.daily_goal_min || 120) * 60;
-  return `<a class="card ostudy" href="#timer"><span class="ai">⏱</span><div class="grow"><div class="ok1" style="color:var(--g)">Учёба сегодня</div>
-    <b>${fmtDur(today)} <span class="muted" style="font-weight:500">из ${fmtDur(goal)}</span></b><span class="bar" style="margin-top:8px"><i style="width:${Math.min(100, Math.round(100 * today / goal))}%"></i></span></div>
-    <span class="btn ${s ? 'sec' : ''}">${s ? (s.runFrom ? 'Идёт ' + fmtTime(stNow(s)) : 'На паузе') : '▶ Таймер'}</span></a>`;
+  const [ses, p, sub] = await Promise.all([
+    stLoadSessions(t0.getDate()).then(d => ({ data: d }), e => ({ error: e })),
+    sb.from('study_prefs').select('daily_goal_min').maybeSingle(),
+    sb.from('study_subjects').select('id,name,archived').order('id')]);
+  if (ses.error && !stGet()) return null;                     // таймер в базе ещё не включён: панель не показываем
+  return { days: stDays(ses.data || []), goal: (p.data?.daily_goal_min || 120) * 60, subjects: (sub.data || []).filter(x => !x.archived), sel: dayKey(t0) };
+}
+const hcalLv = s => !s ? 0 : s < 1800 ? 1 : s < 3600 ? 2 : s < 7200 ? 3 : s < 14400 ? 4 : 5;
+const hcalH = s => s >= 3600 ? fmtH(s) : s >= 60 ? Math.round(s / 60) + ' м' : '';
+function hcalInfo(st, k) {
+  const d = new Date(k + 'T00:00'), s = st.days.get(k) || 0, today = k === dayKey(new Date());
+  const name = today ? 'Сегодня' : d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' });
+  return `${name}: <b>${s ? fmtDur(s) : 'нет занятий'}</b>${today ? ` из ${fmtDur(st.goal)}` : ''}`;
+}
+function hcalHtml(st) {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), n = new Date(y, m + 1, 0).getDate();
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7, tk = dayKey(now);
+  let cells = '<i></i>'.repeat(lead);
+  for (let i = 1; i <= n; i++) {
+    const d = new Date(y, m, i), k = dayKey(d), s = st.days.get(k) || 0, lbl = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    cells += k > tk ? `<span class="hd fut" aria-hidden="true"><b>${i}</b></span>`
+      : `<button class="hd hx${hcalLv(s)}${k === tk ? ' td' : ''}${k === st.sel ? ' sel' : ''}" data-hd="${k}" aria-label="${lbl}: ${s ? fmtDur(s) : 'нет занятий'}"><b>${i}</b><small>${hcalH(s)}</small></button>`;
+  }
+  const month = now.toLocaleDateString('ru-RU', { month: 'long' });
+  return `<section class="card hcal" id="hcal" aria-label="Календарь учёбы">
+    <div class="hcalh"><h2>${month[0].toUpperCase() + month.slice(1)}</h2><span class="small muted" id="hcali">${hcalInfo(st, st.sel)}</span></div>
+    <div class="hcalw" aria-hidden="true">${['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map(x => `<span>${x}</span>`).join('')}</div>
+    <div class="hcalg">${cells}</div>
+    <div class="hcalb" id="hcalb"></div>
+    <a class="small muted hcals" href="#timer" id="hcals"></a></section>`;
+}
+function hcalBind(view, st) {
+  const box = $('#hcal', view); if (!box) return;
+  $$('[data-hd]', box).forEach(b => b.onclick = () => {
+    st.sel = b.dataset.hd; $$('[data-hd]', box).forEach(x => x.classList.toggle('sel', x === b));
+    $('#hcali', box).innerHTML = hcalInfo(st, st.sel);
+  });
+  const draw = () => {
+    if (!document.body.contains(box)) return;
+    const s = stGet(), b = $('#hcalb', box);
+    const sid = store.get('tb_stsub') ?? st.subjects[0]?.id ?? null, subj = st.subjects.find(x => x.id === sid);
+    b.innerHTML = !s ? `<button class="btn hgo" id="hgo">▶ Начать учёбу</button>`
+      : `<button class="btn hgo ${s.runFrom ? 'sec' : ''}" id="hpz">${s.runFrom ? '❚❚ Пауза' : '▶ Продолжить'} · <b id="hpt">${fmtTime(stNow(s))}</b></button><button class="btn ghost" id="hend" aria-label="Остановить и сохранить">■ Стоп</button>`;
+    $('#hcals', box).textContent = s ? `${s.sname ? s.sname + ' · ' : ''}открыть таймер` : (subj ? `${subj.name} · сменить предмет` : 'Настроить таймер');
+    $('#hgo', b) && ($('#hgo', b).onclick = () => { stStart(subj ? subj.id : null, subj ? subj.name : null, store.get('tb_stmode') || 'stopwatch'); draw(); });
+    $('#hpz', b) && ($('#hpz', b).onclick = () => { const x = stGet(); if (!x) return draw(); x.runFrom ? stPause() : stResume(); stTick(); draw(); });
+    $('#hend', b) && ($('#hend', b).onclick = async () => {
+      const x = stGet(); if (!x) return draw();
+      if (stNow(x) >= 60 && !(await confirmBox(`Закончить и сохранить ${fmtDur(stNow(x))}?`, 'Сохранить'))) return;
+      await stFinish(stGet() || x); overviewView();
+    });
+  };
+  window.hcalRedraw = draw;
+  draw(); if (stGet()) stEnsureTicker();
 }
 
 // ================== AI-помощник (Gemini через функцию Supabase «ai») ==================
