@@ -565,6 +565,10 @@ header.top{background:color-mix(in srgb,var(--page) 90%,transparent);border-bott
 a.btn{text-decoration:none}
 @media(max-width:430px){.cmap{grid-template-columns:repeat(4,1fr)}.stamps{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.stamp{min-width:0;padding:8px 10px 7px}.stamp b{font-size:18px}.stamp span{font-size:12px;white-space:nowrap}}
 @media(min-width:780px){.ogrid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}@media(max-width:779px){.ogrid{grid-template-columns:1fr}}
+/* ===== Этап 6: материалы от учеников ===== */
+.mrev{margin-bottom:22px}.mrev .list{display:flex;flex-direction:column;gap:10px}
+.mrv{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
+.mrv b{display:block;margin:4px 0 2px}.mau{font-style:italic}
 /* ===== Этап 5: ответы на жалобы ===== */
 .tadm{position:relative}.mitem .nic{position:relative}.mitem .nbadge{top:-6px;right:-12px}
 .rreply{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--mint);border:1.5px solid var(--g2l)}.rreply div{white-space:pre-wrap;margin-top:2px}
@@ -960,9 +964,15 @@ function shell(active, inner) {
   if (me && stGet()) stTick();
   return $('#view');
 }
-const nbCount = k => k === 'profile' ? repNew : k === 'admin' ? repOpen : k === 'more' ? repNew + repOpen : 0;
+const nbCount = k => k === 'profile' ? repNew : k === 'admin' ? repOpen : k === 'mat' ? matPend : k === 'more' ? repNew + repOpen + matPend : 0;
 const nBadge = k => { const n = nbCount(k); return `<i class="nbadge" data-nb="${k}" ${n ? '' : 'hidden'}>${n > 99 ? '99+' : n}</i>`; };
 function paintBadges() { $$('[data-nb]').forEach(b => { const n = nbCount(b.dataset.nb); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }); }
+let matPend = 0; // материалы учеников, ждущие проверки (для админа)
+async function refreshMatPend() {
+  if (!me?.is_admin) return;
+  const { count, error } = await sb.from('materials').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+  matPend = error ? 0 : count || 0; paintBadges();
+}
 async function refreshReports() {
   const rows = await soft(sb.rpc('my_reports'), null);
   repOn = rows != null; myReps = rows || [];
@@ -2918,7 +2928,21 @@ async function saveAnswers(ch, map) {
 
 // ================== Материалы ==================
 const MSECT = [['books', 'Учебники', 'Учебники', '📘'], ['olymp', 'Олимпиадные сборники', 'Сборники', '🏆'], ['notes', 'Конспекты', 'Конспекты', '📝'], ['video', 'Видеолекции', 'Видео', '🎬']];
-const MAT_MAX = 50 * 1024 * 1024;
+const MAT_MAX = 50 * 1024 * 1024, MAT_MAX_ST = 20 * 1024 * 1024; // ученикам — до 20 МБ
+const matMax = () => me.is_admin ? MAT_MAX : MAT_MAX_ST;
+const matPub = m => (m.status || 'published') === 'published';
+const matMine = m => m.created_by && m.created_by === me.id;
+let matAuthors = new Map(); // id → {display_name, is_admin}
+let matSuggest = false;     // этап 6 установлен: ученики могут предлагать
+async function loadMatAuthors(rows) {
+  const ids = [...new Set(rows.map(m => m.created_by).filter(id => id && !matAuthors.has(id)))];
+  if (!ids.length && matSuggest) return true;
+  const { data, error } = await sb.rpc('material_authors', { p_ids: ids }); // заодно проверяем, что этап 6 установлен
+  if (error) return false;
+  for (const a of data || []) matAuthors.set(a.id, a);
+  return true;
+}
+const matAuthor = m => { const a = matAuthors.get(m.created_by); return a && !a.is_admin ? a.display_name || 'ученик' : ''; };
 const rid = () => Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint8Array(10)), x => x.toString(16).padStart(2, '0')).join('');
 const msect = k => MSECT.find(s => s[0] === k) || MSECT[0];
 const coverUrl = p => p ? sb.storage.from('covers').getPublicUrl(p).data.publicUrl : '';
@@ -2978,7 +3002,8 @@ const matCard = m => {
       ${m.cover_path ? `<img src="${esc(coverUrl(m.cover_path))}" alt="" loading="lazy">` : `<span class="mph" aria-hidden="true">${s[3]}</span><span class="mpt">${esc(m.title)}</span>`}
       ${isNewMat(m) ? '<span class="mnew">Новое</span>' : ''}${yt ? '<span class="mplay" aria-hidden="true">▶</span>' : ''}</button>
     <div class="mbody"><b class="mt">${esc(m.title)}</b>${m.description ? `<span class="md">${esc(m.description)}</span>` : ''}${meta ? `<span class="mm">${esc(meta)}</span>` : ''}
-      <div class="mact"><button class="btn sm grow" data-open="${m.id}">${act}</button>${me.is_admin ? `<button class="btn sm ghost" data-medit="${m.id}" title="Изменить" aria-label="Изменить «${esc(m.title)}»">✎</button>` : ''}</div></div>
+      ${matAuthor(m) ? `<span class="mm mau">добавил(а) ${esc(matAuthor(m))}</span>` : ''}
+      <div class="mact"><button class="btn sm grow" data-open="${m.id}">${act}</button>${me.is_admin || matMine(m) ? `<button class="btn sm ghost" data-medit="${m.id}" title="Изменить" aria-label="Изменить «${esc(m.title)}»">✎</button>` : ''}</div></div>
   </article>`;
 };
 function bindMat(root, rows, after) {
@@ -2989,7 +3014,7 @@ function bindMat(root, rows, after) {
 async function materialsView(sec) {
   sec = sec || store.get('tb_msec') || 'all'; if (sec !== 'all' && !MSECT.some(s => s[0] === sec)) sec = 'all'; store.set('tb_msec', sec);
   const view = shell('mat', loading());
-  const { data: rows, error } = await sb.from('materials').select('*').order('created_at', { ascending: false });
+  let { data: rows, error } = await sb.from('materials').select('*').order('created_at', { ascending: false });
   if (error) {
     if (!noMatTable(error)) return fail(view, error);
     view.innerHTML = `<h1>Материалы</h1><div class="empty"><h2>Раздел почти готов</h2>${me.is_admin
@@ -3000,8 +3025,16 @@ async function materialsView(sec) {
     if (cp) cp.onclick = () => copySql('sql/materials.sql', /create table/i);
     return;
   }
+  matSuggest = await loadMatAuthors(rows);
+  const all = rows, queue = all.filter(m => m.status === 'pending'), mineOpen = all.filter(m => matMine(m) && !matPub(m));
+  rows = all.filter(matPub);
+  if (me.is_admin) { matPend = queue.length; paintBadges(); }
+  const addBtn = me.is_admin ? '<button class="btn" id="madd">+ Материал</button>' : matSuggest ? '<button class="btn" id="madd">+ Предложить</button>' : '';
   const cnt = k => k === 'all' ? rows.length : rows.filter(m => m.section === k).length;
-  view.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-start"><h1>Материалы</h1>${me.is_admin ? '<button class="btn" id="madd">+ Материал</button>' : ''}</div>
+  view.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-start"><h1>Материалы</h1>${addBtn}</div>
+    ${me.is_admin && !matSuggest ? `<div class="note small" style="margin-bottom:14px">Чтобы ученики могли предлагать материалы, один раз запусти обновление базы в Supabase → SQL Editor. <button class="btn sm sec" id="cps6">Скопировать SQL</button></div>` : ''}
+    ${me.is_admin && queue.length ? `<section class="mrev"><h3 class="gh">📥 На проверке <span class="tag hot">${queue.length}</span></h3><div class="list">${queue.map(matRevRow).join('')}</div></section>` : ''}
+    ${!me.is_admin && mineOpen.length ? `<section class="mrev"><h3 class="gh">Мои предложения</h3><div class="list">${mineOpen.map(matRevRow).join('')}</div></section>` : ''}
     <div class="seg mseg" role="tablist">${[['all', 'Все', 'Все'], ...MSECT].map(([k, , t]) => `<button data-s="${k}" class="${k === sec ? 'on' : ''}" role="tab" aria-selected="${k === sec}">${t}${cnt(k) ? ` <small>${cnt(k)}</small>` : ''}</button>`).join('')}</div>
     ${rows.length > 8 ? '<input id="mq" type="search" placeholder="Поиск по названию" aria-label="Поиск по материалам" style="margin-bottom:14px">' : ''}
     <div id="mlist"></div>`;
@@ -3010,21 +3043,62 @@ async function materialsView(sec) {
     const q = ($('#mq', view)?.value || '').trim().toLowerCase();
     const list = rows.filter(m => (sec === 'all' || m.section === sec) && (!q || (m.title + ' ' + (m.description || '')).toLowerCase().includes(q)));
     const box = $('#mlist', view);
-    if (!list.length) { box.innerHTML = `<div class="empty">${q ? 'Ничего не нашлось.' : rows.length ? 'В этом разделе пока пусто.' : `Библиотека пуста${me.is_admin ? ' — добавь первую книгу кнопкой «+ Материал».' : '. Админ скоро добавит книги.'}`}</div>`; return; }
+    if (!list.length) { box.innerHTML = `<div class="empty">${q ? 'Ничего не нашлось.' : rows.length ? 'В этом разделе пока пусто.' : `Библиотека пуста${me.is_admin ? ' — добавь первую книгу кнопкой «+ Материал».' : matSuggest ? '. Знаешь хорошую книгу или конспект? Нажми «+ Предложить».' : '. Админ скоро добавит книги.'}`}</div>`; return; }
     box.innerHTML = sec === 'all' && !q
       ? MSECT.filter(s => list.some(m => m.section === s[0])).map(s => `<h3 class="gh">${s[3]} ${esc(s[1])}</h3><div class="mgrid">${list.filter(m => m.section === s[0]).map(matCard).join('')}</div>`).join('')
       : `<div class="mgrid">${list.map(matCard).join('')}</div>`;
     bindMat(box, rows, reload);
   };
+  bindMatRev(view, all, reload);
+  $('#cps6', view) && ($('#cps6', view).onclick = () => copySql('sql/stage6.sql', /materials_guard/));
   $$('[data-s]', view).forEach(b => b.onclick = () => materialsView(b.dataset.s));
   $('#mq', view) && ($('#mq', view).oninput = draw);
   $('#madd', view) && ($('#madd', view).onclick = () => materialDialog(null, reload, sec === 'all' ? 'books' : sec));
   draw();
 }
 
+const matRevRow = m => {
+  const st = m.status === 'rejected' ? ['', 'отклонено'] : ['hot', 'на проверке'], who = matAuthor(m);
+  const what = m.file_path ? (m.file_name || 'файл') + (m.file_size ? ' · ' + fmtSize(m.file_size) : '') : safeUrl(m.url) ? new URL(m.url).hostname.replace(/^www\./, '') : '';
+  return `<div class="li mrv"><div class="grow">
+    <div class="small muted">${esc(msect(m.section)[1])}${who && me.is_admin ? ' · от ' + esc(who) : ''} · ${new Date(m.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })} <span class="tag ${st[0]}">${st[1]}</span></div>
+    <b>${esc(m.title)}</b>${m.description ? `<div class="small">${esc(m.description)}</div>` : ''}<div class="small muted">${esc(what)}${m.chapter_ids?.length ? ' · гл. ' + esc(fmtChapters(m.chapter_ids)) : ''}</div>
+    ${m.status === 'rejected' && m.review_note ? `<div class="rreply"><b>Причина</b><div>${esc(m.review_note)}</div></div>` : ''}
+    ${m.status === 'rejected' && !me.is_admin ? '<div class="small muted">Исправь и сохрани — материал снова уйдёт на проверку. Или удали его.</div>' : ''}
+    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn sm sec" data-open="${m.id}">Открыть</button>
+      ${me.is_admin && m.status === 'pending' ? `<button class="btn sm" data-pub="${m.id}">Опубликовать</button><button class="btn sm ghost" data-rej="${m.id}">Отклонить</button>` : ''}
+      <button class="btn sm ghost" data-medit="${m.id}">✎ Изменить</button></div></div></div>`;
+};
+function bindMatRev(root, rows, after) {
+  $$('.mrev', root).forEach(sec => bindMat(sec, rows, after));
+  $$('[data-pub]', root).forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const { error } = await sb.from('materials').update({ status: 'published', review_note: null }).eq('id', +b.dataset.pub);
+    if (error) { b.disabled = false; return toast(error.message); }
+    matByChapter.clear(); toast('Опубликовано — теперь все видят этот материал'); after && after();
+  });
+  $$('[data-rej]', root).forEach(b => b.onclick = () => {
+    const m = rows.find(x => x.id === +b.dataset.rej);
+    dialog(`<h2>Отклонить «${esc(m.title)}»?</h2><p class="small muted">Ученик увидит причину и сможет исправить материал.</p>
+      <div class="chips" style="margin-bottom:8px">${['Такой материал уже есть', 'Ссылка не открывается', 'Не по теме', 'Нарушает авторские права', 'Плохое качество файла'].map(t => `<button class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <label for="rj_n">Причина</label><textarea id="rj_n" maxlength="500" style="min-height:70px"></textarea>
+      <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" data-n>Отмена</button><button class="btn warn" data-y>Отклонить</button></div>`, (d, close) => {
+      $$('[data-t]', d).forEach(c => c.onclick = () => { $('#rj_n', d).value = c.dataset.t; });
+      $('[data-n]', d).onclick = close;
+      $('[data-y]', d).onclick = async () => {
+        const { error } = await sb.from('materials').update({ status: 'rejected', review_note: $('#rj_n', d).value.trim() || null }).eq('id', m.id);
+        if (error) return toast(error.message);
+        close(); toast('Отклонено'); after && after();
+      };
+    });
+  });
+}
+
 function materialDialog(m, after, defSection = 'books') {
   const v = m || { section: defSection, chapter_ids: [] };
-  dialog(`<h2>${m ? 'Материал' : 'Новый материал'}</h2>
+  const st = !me.is_admin, mx = matMax(), mxT = fmtSize(mx), pre = st ? me.id + '/' : '';
+  dialog(`<h2>${m ? 'Материал' : st ? 'Предложить материал' : 'Новый материал'}</h2>
+    ${st ? `<p class="small muted" style="margin-top:0">${m && matPub(m) ? 'После сохранения материал снова уйдёт на проверку и пропадёт из библиотеки, пока админ его не посмотрит.' : 'Админ проверит материал, и после этого его увидят все. Под материалом будет твоё имя.'}</p>` : ''}
     <label for="m_sec">Раздел</label><select id="m_sec">${MSECT.map(([k, t]) => `<option value="${k}" ${v.section === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <label for="m_tt">Название</label><input id="m_tt" maxlength="200" value="${esc(v.title || '')}" placeholder="Campbell Biology, 12-е издание">
     <label for="m_ds">Описание (необязательно)</label><textarea id="m_ds" maxlength="1000" style="min-height:70px" placeholder="Что внутри, для кого, какие главы">${esc(v.description || '')}</textarea>
@@ -3032,7 +3106,7 @@ function materialDialog(m, after, defSection = 'books') {
       <div class="grow"><label class="btn sm sec mfile">Выбрать фото<input type="file" id="m_cv" accept="image/*" hidden></label>${v.cover_path ? '<button class="btn sm ghost" id="m_cvx" style="margin-top:6px">Убрать фото</button>' : ''}
       <div class="small muted" style="margin-top:6px">Можно сфотографировать обложку — фото само уменьшится.</div></div></div>
     <label for="m_url">Ссылка (Google Drive, YouTube, сайт)</label><input id="m_url" type="url" inputmode="url" value="${esc(v.url || '')}" placeholder="https://drive.google.com/…">
-    <details ${v.file_path ? 'open' : ''} style="margin-top:12px"><summary class="small">…или загрузить файл (до 50 МБ)</summary>
+    <details ${v.file_path ? 'open' : ''} style="margin-top:12px"><summary class="small">…или загрузить файл (до ${mxT})</summary>
       <div id="m_fcur" class="small" style="margin-top:8px">${v.file_path ? `Сейчас: <b>${esc(v.file_name || 'файл')}</b> ${esc(fmtSize(v.file_size))} <button class="btn sm ghost" id="m_fx">Убрать файл</button>` : ''}</div>
       <input type="file" id="m_f" style="margin-top:8px"><div class="small muted" style="margin-top:4px">Большие книги лучше класть на Google Drive и вставлять ссылку: в бесплатном Supabase мало места и трафика.</div></details>
     <label for="m_ch">Главы Кэмпбелла (необязательно)</label><input id="m_ch" inputmode="numeric" value="${esc((v.chapter_ids || []).join(', '))}" placeholder="например: 28, 30-32">
@@ -3048,14 +3122,14 @@ function materialDialog(m, after, defSection = 'books') {
     };
     $('#m_cvx', d) && ($('#m_cvx', d).onclick = () => { cover = null; $('#m_pv', d).innerHTML = '<span>нет фото</span>'; $('#m_cvx', d).remove(); });
     $('#m_fx', d) && ($('#m_fx', d).onclick = () => { dropFile = true; $('#m_fcur', d).innerHTML = '<span class="muted">Файл будет убран</span>'; });
-    $('#m_f', d).onchange = e => { const f = e.target.files[0]; er(f && f.size > MAT_MAX ? `Файл ${fmtSize(f.size)} — больше 50 МБ. Загрузи его на Google Drive и вставь ссылку.` : ''); };
+    $('#m_f', d).onchange = e => { const f = e.target.files[0]; er(f && f.size > mx ? `Файл ${fmtSize(f.size)} — больше ${mxT}. Загрузи его на Google Drive и вставь ссылку.` : ''); };
 
     m && ($('[data-x]', d).onclick = async () => {
       if (!(await confirmBox(`Удалить «${m.title}»?`, 'Удалить', true))) return;
       const { error } = await sb.from('materials').delete().eq('id', m.id); if (error) return er(error.message);
       if (m.cover_path) await sb.storage.from('covers').remove([m.cover_path]);
       if (m.file_path) await sb.storage.from('materials').remove([m.file_path]);
-      matByChapter.clear(); close(); toast('Удалено'); after && after();
+      matByChapter.clear(); close(); toast('Удалено'); refreshMatPend(); after && after();
     });
 
     $('[data-y]', d).onclick = async e => {
@@ -3064,7 +3138,7 @@ function materialDialog(m, after, defSection = 'books') {
       if (!title) return er('Напиши название');
       if (url && !safeUrl(url)) return er('Ссылка должна начинаться с https://');
       if (chapter_ids == null) return er('Главы: номера через запятую, например 28, 30-32');
-      if (file && file.size > MAT_MAX) return er(`Файл больше 50 МБ — загрузи его на Google Drive и вставь ссылку`);
+      if (file && file.size > mx) return er(`Файл больше ${mxT} — загрузи его на Google Drive и вставь ссылку`);
       const keepFile = v.file_path && !dropFile && !file;
       if (!url && !file && !keepFile) return er('Добавь ссылку или файл');
       btn.disabled = true; const label = btn.textContent; er();
@@ -3073,13 +3147,13 @@ function materialDialog(m, after, defSection = 'books') {
         const row = { section: $('#m_sec', d).value, title, description: $('#m_ds', d).value.trim() || null, url: url || null, chapter_ids };
         if (cover instanceof Blob) {
           btn.textContent = 'Загружаю фото…';
-          const p = `${rid()}.jpg`;
+          const p = `${pre}${rid()}.jpg`;
           const { error } = await sb.storage.from('covers').upload(p, cover, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
           uploaded.push(['covers', p]); row.cover_path = p;
         } else if (cover === null) row.cover_path = null;
         if (file) {
           btn.textContent = `Загружаю файл (${fmtSize(file.size)})…`;
-          const p = `${rid()}.${fileExt(file.name)}`;
+          const p = `${pre}${rid()}.${fileExt(file.name)}`;
           const { error } = await sb.storage.from('materials').upload(p, file, { contentType: file.type || 'application/octet-stream' }); if (error) throw error;
           uploaded.push(['materials', p]); Object.assign(row, { file_path: p, file_name: file.name.slice(0, 200), file_size: file.size });
         } else if (dropFile) Object.assign(row, { file_path: null, file_name: null, file_size: null });
@@ -3089,7 +3163,7 @@ function materialDialog(m, after, defSection = 'books') {
         // старые файлы больше не нужны
         if (m?.cover_path && 'cover_path' in row) await sb.storage.from('covers').remove([m.cover_path]);
         if (m?.file_path && 'file_path' in row) await sb.storage.from('materials').remove([m.file_path]);
-        matByChapter.clear(); close(); toast(m ? 'Сохранено' : 'Материал добавлен'); after && after();
+        matByChapter.clear(); close(); toast(st ? 'Отправлено на проверку — админ скоро посмотрит' : m ? 'Сохранено' : 'Материал добавлен'); refreshMatPend(); after && after();
       } catch (x) {
         for (const [b, p] of uploaded) await sb.storage.from(b).remove([p]);
         er(/exceeded|too large|413/i.test(x.message || '') ? 'Файл слишком большой для хранилища — загрузи на Google Drive и вставь ссылку' : (x.message || String(x)));
@@ -3103,8 +3177,8 @@ const matByChapter = new Map(); // глава → материалы (кэш н�
 async function chapterMaterials(el, chapterId) {
   if (!el || !chapterId) return;
   if (!matByChapter.has(chapterId)) matByChapter.set(chapterId, soft(sb.from('materials').select('*').contains('chapter_ids', [chapterId]).order('created_at', { ascending: false }), []));
-  const rows = await matByChapter.get(chapterId);
-  if (!rows?.length || !el.isConnected) return;
+  const rows = (await matByChapter.get(chapterId) || []).filter(matPub);
+  if (!rows.length || !el.isConnected) return;
   el.innerHTML = `<h3 style="margin:18px 0 8px">Материалы к главе</h3><div class="mrow">${rows.map(m => `<button class="mchip" data-open="${m.id}">${m.cover_path ? `<img src="${esc(coverUrl(m.cover_path))}" alt="" loading="lazy">` : `<span aria-hidden="true">${msect(m.section)[3]}</span>`}<span>${esc(m.title)}</span></button>`).join('')}</div>`;
   bindMat(el, rows);
 }
@@ -3139,7 +3213,7 @@ async function boot() {
   me = data;
   route();
   stEnsureTicker(); stFlush();
-  refreshJournalBadge(); refreshReports();
+  refreshJournalBadge(); refreshReports(); refreshMatPend();
 }
 addEventListener('hashchange', route);
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { me = null; authView(); } });
