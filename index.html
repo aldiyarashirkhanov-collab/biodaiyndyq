@@ -589,6 +589,11 @@ a.btn{text-decoration:none}
 .mrev .list{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(260px,320px);overflow-x:auto;padding-bottom:8px}
 .mrv{padding:10px 12px}.mrv .small{font-size:13px}
 @media(max-width:520px){.mshelf{grid-auto-columns:132px;gap:10px}.mgrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}.mrev .list{grid-auto-columns:82%}}
+/* Обложки без фото: в тёмной теме — приглушённые */
+.mcov.none .mplay{display:none} /* кнопка ▶ не закрывает название видео без обложки */
+.mcov.none.s-books{background:linear-gradient(160deg,light-dark(var(--g),#1f5c4a),light-dark(var(--g2),#11261f))}
+.mcov.none.s-olymp{background:linear-gradient(160deg,light-dark(#ff8a6b,#7d3f2f),light-dark(var(--acc),#3b1d16));color:light-dark(#fff,#ffe1d6)}
+.mcov.none.s-video{background:linear-gradient(160deg,light-dark(#2a3b5c,#26344f),light-dark(#141d33,#121829))}
 /* ===== Этап 6: материалы от учеников ===== */
 .mrev{margin-bottom:22px}.mrev .list{display:flex;flex-direction:column;gap:10px}
 .mrv{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
