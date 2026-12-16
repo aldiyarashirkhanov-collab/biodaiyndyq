@@ -565,6 +565,15 @@ header.top{background:color-mix(in srgb,var(--page) 90%,transparent);border-bott
 a.btn{text-decoration:none}
 @media(max-width:430px){.cmap{grid-template-columns:repeat(4,1fr)}.stamps{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.stamp{min-width:0;padding:8px 10px 7px}.stamp b{font-size:18px}.stamp span{font-size:12px;white-space:nowrap}}
 @media(min-width:780px){.ogrid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}@media(max-width:779px){.ogrid{grid-template-columns:1fr}}
+/* ===== Этап 5: ответы на жалобы ===== */
+.tadm{position:relative}.mitem .nic{position:relative}.mitem .nbadge{top:-6px;right:-12px}
+.rreply{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--mint);border:1.5px solid var(--g2l)}.rreply div{white-space:pre-wrap;margin-top:2px}
+.rans{margin-top:10px}.rans textarea{margin-top:8px;min-height:64px}
+.tpls{display:flex;flex-wrap:wrap;gap:6px}.tpls .chip{font-size:13px;padding:5px 10px;text-align:left}
+.myrep .rq{color:var(--mute);margin:4px 0}.myrep .rmine{font-weight:500;white-space:pre-wrap}.myrep.new{border-color:var(--acc)}
+.myrep .tag{margin-left:4px}
+.orep{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;margin-bottom:14px;font:inherit;color:var(--ink);background:var(--sun);border-color:var(--sunb)}
+.orep .e{font-size:24px}.orep small{display:block;color:var(--mute)}.orep .ar{font-size:22px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -778,6 +787,9 @@ let bookmarks = new Set();  // id вопросов в закладках
 let streaks = {};           // user_id → {streak, best}
 let journalNew = 0;         // неразобранные ошибки (значок в меню)
 let journalOn = null;       // есть ли журнал в базе (обновление 4)
+let myReps = [];            // мои жалобы и ответы админа (этап 5)
+let repNew = 0, repOpen = 0; // непрочитанные ответы (ученик) и открытые жалобы (админ)
+let repOn = null;           // запущен ли stage5.sql
 
 // Мягкий вызов: если новые таблицы/функции ещё не созданы в базе — не ломаем сайт
 // Копирование SQL-файла из репозитория. Safari на iPad разрешает копировать только сразу по нажатию,
@@ -824,7 +836,7 @@ function reportDialog(q) {
       const m = $('#rm', d).value.trim(); if (!m) return toast('Опиши проблему');
       const { error } = await sb.from('reports').insert({ user_id: me.id, question_id: q.id, message: m });
       if (error) return toast('Не удалось отправить: ' + error.message);
-      close(); toast('Спасибо! Админ посмотрит');
+      close(); toast('Спасибо! Ответ админа появится в «Профиле»'); refreshReports();
     };
   });
 }
@@ -907,7 +919,7 @@ const PILL = ['home', 'journal', 'tests', 'ai'];
 const PILLT = { ai: 'AI' };
 const RAIL = [['home', 'tests', 'journal', 'cards', 'ai', 'timer'], ['olymp', 'rating', 'mat', 'profile']];
 const RAILT = { ai: 'AI' };
-const railLink = (k, active) => `<a href="#${k}" class="${k === active ? 'on' : ''}" ${k === active ? 'aria-current="page"' : ''} title="${NAVT[k]}"><span class="pi">${ico(k)}${k === 'journal' ? jBadge() : ''}</span><span>${RAILT[k] || NAVT[k]}</span></a>`;
+const railLink = (k, active) => `<a href="#${k}" class="${k === active ? 'on' : ''}" ${k === active ? 'aria-current="page"' : ''} title="${NAVT[k]}"><span class="pi">${ico(k)}${k === 'journal' ? jBadge() : nBadge(k)}</span><span>${RAILT[k] || NAVT[k]}</span></a>`;
 const MORE = ['timer', 'cards', 'mat', 'olymp', 'rating', 'profile'];
 const curTheme = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 function toggleTheme() {
@@ -929,7 +941,7 @@ function drawSideChapters() {
 }
 function moreSheet() {
   dialog(`<div class="sheet"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Ещё</h2>${themeBtn()}</div>
-    <div class="mgrid2">${[...MORE, ...(me?.is_admin ? ['admin'] : [])].map(k => `<a href="#${k}" class="mitem">${ico(k)}<span>${NAVT[k]}</span></a>`).join('')}</div></div>`, (d, close) => {
+    <div class="mgrid2">${[...MORE, ...(me?.is_admin ? ['admin'] : [])].map(k => `<a href="#${k}" class="mitem"><span class="nic">${ico(k)}${nBadge(k)}</span><span>${NAVT[k]}</span></a>`).join('')}</div></div>`, (d, close) => {
     $$('a', d).forEach(a => a.addEventListener('click', close));
     $('[data-theme-btn]', d).onclick = toggleTheme;
   });
@@ -937,16 +949,50 @@ function moreSheet() {
 function shell(active, inner) {
   const pillOn = PILL.includes(active) ? active : 'more';
   app.innerHTML = `<header class="top"><a class="logo" href="#home" aria-label="biodaiyndyq. — на главную">${logoMark(30)}${wordmark()}</a>
-    <div class="tsp"></div>${me?.is_admin ? `<a class="tadm" href="#admin">${ico('admin')}<span>Админ</span></a>` : ''}<a id="stb" class="stb" href="#timer" hidden title="Таймер учёбы">${ico('timer')}<span></span></a><a class="tsr" href="#search" title="Поиск по вопросам (Ctrl K)">${ico('search')}<span>Найти вопрос или тему</span></a><a class="tbtn tsrb" href="#search" title="Поиск по вопросам (Ctrl K)" aria-label="Поиск по вопросам">${ico('search')}</a>${themeBtn()}</header>
+    <div class="tsp"></div>${me?.is_admin ? `<a class="tadm" href="#admin">${ico('admin')}<span>Админ</span>${nBadge('admin')}</a>` : ''}<a id="stb" class="stb" href="#timer" hidden title="Таймер учёбы">${ico('timer')}<span></span></a><a class="tsr" href="#search" title="Поиск по вопросам (Ctrl K)">${ico('search')}<span>Найти вопрос или тему</span></a><a class="tbtn tsrb" href="#search" title="Поиск по вопросам (Ctrl K)" aria-label="Поиск по вопросам">${ico('search')}</a>${themeBtn()}</header>
   <div class="lay"><aside class="side" aria-label="Разделы"><nav class="rail">${RAIL.map(g => g.map(k => railLink(k, active)).join('')).join('<hr>')}${me?.is_admin ? '<hr>' + railLink('admin', active) : ''}</nav></aside>
   <main><div class="wrap" id="view">${inner}</div></main></div>
-  <nav class="pill" aria-label="Разделы">${PILL.map(k => `<a href="#${k}" class="${k === pillOn ? 'on' : ''} ${k === 'tests' ? 'fab' : ''}" ${k === pillOn ? 'aria-current="page"' : ''}><span class="nic">${ico(k === 'tests' ? 'play' : k)}${k === 'journal' ? jBadge() : ''}</span><span>${PILLT[k] || NAVT[k]}</span></a>`).join('')}
-    <button class="${pillOn === 'more' ? 'on' : ''}" id="pmore"><span class="nic">${ico('more')}</span><span>Ещё</span></button></nav>`;
+  <nav class="pill" aria-label="Разделы">${PILL.map(k => `<a href="#${k}" class="${k === pillOn ? 'on' : ''} ${k === 'tests' ? 'fab' : ''}" ${k === pillOn ? 'aria-current="page"' : ''}><span class="nic">${ico(k === 'tests' ? 'play' : k)}${k === 'journal' ? jBadge() : nBadge(k)}</span><span>${PILLT[k] || NAVT[k]}</span></a>`).join('')}
+    <button class="${pillOn === 'more' ? 'on' : ''}" id="pmore"><span class="nic">${ico('more')}${nBadge('more')}</span><span>Ещё</span></button></nav>`;
   $$('[data-theme-btn]').forEach(b => b.onclick = toggleTheme);
   $('#pmore').onclick = moreSheet;
   $$('[data-sch]').forEach(b => b.onclick = () => chapterDialog(+b.dataset.sch));
   if (me && stGet()) stTick();
   return $('#view');
+}
+const nbCount = k => k === 'profile' ? repNew : k === 'admin' ? repOpen : k === 'more' ? repNew + repOpen : 0;
+const nBadge = k => { const n = nbCount(k); return `<i class="nbadge" data-nb="${k}" ${n ? '' : 'hidden'}>${n > 99 ? '99+' : n}</i>`; };
+function paintBadges() { $$('[data-nb]').forEach(b => { const n = nbCount(b.dataset.nb); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }); }
+async function refreshReports() {
+  const rows = await soft(sb.rpc('my_reports'), null);
+  repOn = rows != null; myReps = rows || [];
+  repNew = myReps.filter(r => r.reply && !r.seen).length;
+  if (me?.is_admin) { const { count, error } = await sb.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open'); repOpen = error ? 0 : count || 0; }
+  paintBadges();
+  return myReps;
+}
+const repState = r => r.reply ? (r.status === 'done' ? ['ok', 'есть ответ · решено'] : ['hot', 'есть ответ']) : r.status === 'done' ? ['ok', 'решено'] : ['', 'на рассмотрении'];
+async function repList(rows) {
+  const qs = await soft(loadQuestionsByIds([...new Set(rows.map(r => Number(r.question_id)))]), []);
+  const qm = new Map((qs || []).map(q => [Number(q.id), q]));
+  return `<div class="list">${rows.map(r => { const q = qm.get(Number(r.question_id)), [c, t] = repState(r);
+    return `<div class="li myrep ${r.reply && !r.seen ? 'new' : ''}"><div class="grow">
+      <div class="small muted">${q ? qLabel(q) : 'вопрос удалён'} · ${new Date(r.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })} <span class="tag ${c}">${t}</span></div>
+      ${q ? `<div class="small rq">${esc(plain(q.body).slice(0, 160))}</div>` : ''}<div class="rmine">Ты: ${esc(r.message)}</div>
+      ${r.reply ? `<div class="rreply"><b>Ответ админа</b>${r.replied_at ? ` <span class="small muted">· ${new Date(r.replied_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span>` : ''}<div>${esc(r.reply)}</div></div>` : ''}</div></div>`; }).join('')}</div>`;
+}
+async function markRepliesSeen() {
+  if (!repNew) return;
+  await soft(sb.rpc('my_reports_seen'), null);
+  myReps.forEach(r => { if (r.reply) r.seen = true; }); repNew = 0; paintBadges();
+}
+function repliesDialog() {
+  const rows = myReps.filter(r => r.reply && !r.seen);
+  dialog(`<h2>📬 Ответы на твои сообщения</h2><div id="rpd">${loading()}</div><div class="row" style="justify-content:flex-end;margin-top:14px"><a class="btn ghost" href="#profile" data-all>Все мои сообщения</a><button class="btn" data-n>Понятно</button></div>`, async (d, close) => {
+    $('[data-n]', d).onclick = close; $('[data-all]', d).addEventListener('click', close);
+    $('#rpd', d).innerHTML = await repList(rows.length ? rows : myReps.filter(r => r.reply).slice(0, 5));
+    markRepliesSeen(); $('#orep')?.remove();
+  });
 }
 const jBadge = () => `<i class="nbadge" data-jb ${journalNew ? '' : 'hidden'} aria-label="неразобранных ошибок: ${journalNew}">${journalNew > 99 ? '99+' : journalNew}</i>`;
 async function refreshJournalBadge() {
@@ -1005,7 +1051,7 @@ function authView(mode = 'login') {
 async function overviewView() {
   const view = shell('home', loading()); let scard = '';
   try {
-    await loadChapters();
+    await loadChapters(); if (repOn === null) await refreshReports();
     const [lb0, rs, atts] = await Promise.all([soft(sb.rpc('leaderboard_all', { p_days: null }), null), soft(sb.rpc('my_review_summary'), null),
       soft(sb.from('attempts').select('chapter_id,created_at').eq('user_id', me.id).order('created_at', { ascending: false }).limit(30), []), loadExtras(), studyCard().then(x => { scard = x; }, () => {})]);
     const lb = lb0 || await soft(sb.rpc('leaderboard', { p_days: null, p_chapter: null }), []);
@@ -1035,6 +1081,7 @@ async function overviewView() {
     const subl = due ? `Сегодня ${plural(due, 'ждёт', 'ждут', 'ждут')} повторения ${due} ${plural(due, 'вопрос', 'вопроса', 'вопросов')}.` : 'Выбери главу на карте или продолжи с того места, где остановился.';
     view.innerHTML = `<section class="ohi"><div class="ohit"><h1>Сәлем${name ? ', ' + esc(name) : ''} 👋</h1><p>${subl}</p></div>
         <div class="stamps"><div class="stamp st1"><b>${stk ? '🔥 ' + stk : '0'}</b><span>${plural(stk, 'день', 'дня', 'дней')} подряд</span></div><div class="stamp st2"><b>${acc == null ? '—' : acc + '%'}</b><span>точность</span></div><div class="stamp st3"><b>${place ? '#' + place : '—'}</b><span>в рейтинге</span></div></div></section>
+      ${repNew ? `<button class="card orep" id="orep"><span class="e">📬</span><div class="grow"><b>Админ ответил на ${repNew === 1 ? 'твоё сообщение' : `${repNew} ${plural(repNew, 'твоё сообщение', 'твоих сообщения', 'твоих сообщений')}`} об ошибке</b><small>нажми, чтобы прочитать</small></div><span class="ar">›</span></button>` : ''}
       ${!avail.length ? `<div class="empty">Глав с ответами пока нет. ${me.is_admin ? 'Загрузи их во вкладке «Админ».' : 'Админ скоро их добавит.'}</div>` : `
       <div class="ogrid">
         <div class="card ocont"><div class="olabel">${esc(cont.label)}</div><h2>${esc(cont.title)}</h2><p class="muted small">${esc(cont.sub)}</p>
@@ -1062,6 +1109,7 @@ async function overviewView() {
     $('#bmk', view).onclick = () => startTest({ mode: 'bookmarks', chapterIds: allChapters.map(c => c.id), count: 0, title: 'Закладки' });
     $('#mist', view).onclick = () => { location.hash = '#journal'; };
     $('#adv', view).onclick = adviceDialog;
+    $('#orep', view) && ($('#orep', view).onclick = repliesDialog);
     $$('[data-cm]', view).forEach(b => b.onclick = () => chapterDialog(+b.dataset.cm));
   } catch (e) { fail(view, e); }
 }
@@ -2542,6 +2590,7 @@ async function profileView() {
         return `<div class="li"><div class="grow"><b>Гл. ${c.id}.</b> ${esc(c.title)}<div class="bar" style="margin-top:7px"><i style="width:${pct}%"></i></div></div><div class="small muted" style="text-align:right">${p.mastered}/${n}<br>точность ${Math.round(100 * p.correct / p.answered)}%</div></div>`;
       }).join('')}</div>` : `<p class="muted">Пока пусто — реши первый тест.</p>`}</div>
       <div class="sect"><h2>Слабые темы</h2><p class="small muted">Темы, где ты ответил хотя бы на 3 вопроса, — сначала самые проблемные.</p>${weak && weak.length ? topicList(weak.sort((a, b) => a.correct / a.answered - b.correct / b.answered).slice(0, 10), true) : topicList(weak, true)}</div>
+      <div class="sect" id="myreps"></div>
       <div class="sect"><h2>История тестов</h2>${atts.length ? `<div class="list">${atts.map(a => `<button class="li" style="border:0;cursor:pointer;text-align:left" data-a="${a.id}"><div class="grow"><b>${a.mode === 'tour' ? '🏆 ' + esc(chTitle(a.chapter_id)) : a.mode === 'exam' ? '⏱ Олимпиада' + (a.chapter_id ? ' · гл. ' + a.chapter_id : '') : a.chapter_id ? 'Гл. ' + a.chapter_id : ({ mistakes: 'Ошибки', journal: 'Ошибки', review: 'Повторение', bookmarks: 'Закладки' })[a.mode] || 'Микс'}</b> <span class="small muted">${new Date(a.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div><span><b>${a.correct}/${a.total}</b> <span class="small muted">${Math.round(100 * a.correct / a.total)}%</span></span></button>`).join('')}</div>` : `<p class="muted">Ещё нет попыток.</p>`}</div>
       <button class="btn ghost" id="lo">Выйти из аккаунта</button>`;
     $('#sv', view).onclick = async () => {
@@ -2554,6 +2603,8 @@ async function profileView() {
       const { error } = await sb.auth.updateUser({ password: v }); toast(error ? error.message : 'Пароль изменён'); $('#np', view).value = '';
     };
     $('#lo', view).onclick = async () => { await sb.auth.signOut(); me = null; authView(); };
+    (async () => { const rows = await refreshReports(), box = $('#myreps', view); if (!box || !rows.length) return;
+      box.innerHTML = `<h2>Мои сообщения об ошибках</h2><p class="small muted">Что ты отправлял через ⚑ и что ответил админ.</p>${await repList(rows)}`; markRepliesSeen(); })();
     $$('[data-a]', view).forEach(b => b.onclick = async () => {
       const a = atts.find(x => x.id === +b.dataset.a);
       view.innerHTML = loading();
@@ -2606,33 +2657,60 @@ async function adminView() {
   <div class="sect card"><h2>5. Участники</h2><div id="ul">${loading()}</div></div>`;
 
   // --- жалобы ---
+  let rpTab = 'open';
+  const TPL = ['Спасибо! Исправил ✅', 'Проверил — ответ в базе верный. ', 'Не нашёл ошибку — напиши подробнее, что не так?', 'Спасибо, это ошибка в самом тестбанке, поправил ответ.'];
   const drawReports = async () => {
     const box = $('#rpl', view);
-    const { data: reps, error } = await sb.from('reports').select('id,question_id,message,created_at,user_id').eq('status', 'open').order('created_at', { ascending: false }).limit(100);
+    let { data: reps, error } = await sb.from('reports').select('id,question_id,message,created_at,user_id,status,reply,replied_at,reply_seen_at').eq('status', rpTab).order('created_at', { ascending: false }).limit(rpTab === 'open' ? 100 : 40);
+    let noReply = false;
+    if (error) { ({ data: reps, error } = await sb.from('reports').select('id,question_id,message,created_at,user_id').eq('status', rpTab).order('created_at', { ascending: false }).limit(100)); noReply = true; }
     if (error) { box.innerHTML = `<p class="small muted">Жалобы появятся после обновления базы (migration-2.sql в SQL Editor).</p>`; return; }
-    if (!reps.length) { box.innerHTML = `<p class="small muted">Открытых жалоб нет 👍</p>`; return; }
+    const head = `<div class="seg rptab" style="margin-bottom:12px"><button data-rt="open" class="${rpTab === 'open' ? 'on' : ''}">Открытые${rpTab === 'open' && reps.length ? ' · ' + reps.length : ''}</button><button data-rt="done" class="${rpTab === 'done' ? 'on' : ''}">Закрытые</button></div>
+      ${noReply ? `<div class="note small" style="margin-bottom:12px">Чтобы отвечать ученикам, один раз запусти <b>stage5.sql</b> в SQL Editor. <button class="lnk" id="cps5">Скопировать SQL</button></div>` : ''}`;
+    const bindHead = () => { $$('[data-rt]', box).forEach(b => b.onclick = () => { rpTab = b.dataset.rt; box.innerHTML = loading(); drawReports(); }); $('#cps5', box) && ($('#cps5', box).onclick = () => copySql('sql/stage5.sql', /report_reply/)); };
+    if (rpTab === 'open') { repOpen = reps.length; paintBadges(); }
+    if (!reps.length) { box.innerHTML = head + `<p class="small muted">${rpTab === 'open' ? 'Открытых жалоб нет 👍' : 'Закрытых жалоб пока нет.'}</p>`; bindHead(); return; }
     const qids = [...new Set(reps.map(r => r.question_id))];
     const [qs, { data: an }, { data: us }] = await Promise.all([loadQuestionsByIds(qids),
       sb.from('answers').select('question_id,answer').in('question_id', qids),
       sb.from('profiles').select('id,display_name').in('id', [...new Set(reps.map(r => r.user_id))])]);
     const qm = new Map(qs.map(q => [q.id, q])), am = {}, um = {};
     (an || []).forEach(a => am[a.question_id] = a.answer); (us || []).forEach(u => um[u.id] = u.display_name);
-    box.innerHTML = `<div class="list">${reps.map(r => { const q = qm.get(r.question_id); if (!q) return '';
+    box.innerHTML = head + `<div class="list">${reps.map(r => { const q = qm.get(r.question_id); if (!q) return '';
       return `<div class="li rp"><div class="grow">
         <div class="small muted">${esc(um[r.user_id] || '?')} · ${new Date(r.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · гл. ${q.chapter_id}, № ${q.num}</div>
         <div class="rmsg">${esc(r.message)}</div>
         <details><summary class="small">Вопрос и ответ</summary><div class="qbody small">${clean(q.body)}</div>
           <div class="lets" style="margin:8px 0">${q.options.map(o => `<button data-fix="${q.id}" data-l="${o.l}" class="${am[q.id] === o.l ? 'on' : ''}" title="${esc(plain(o.h).slice(0, 80))}">${o.l}</button>`).join('')}</div>
           <div class="small muted">${q.options.map(o => `<b>${o.l})</b> ${esc(plain(o.h))}`).join('<br>')}</div></details>
-        <div class="row" style="margin-top:8px"><button class="btn sm sec" data-edit="${q.id}">Изменить текст</button><button class="btn sm" data-done="${r.id}">Решено</button><button class="btn sm ghost" data-rdel="${r.id}">Удалить</button></div>
+        ${r.reply ? `<div class="rreply"><b>Твой ответ</b> <span class="small muted">· ${r.reply_seen_at ? 'прочитан' : 'ещё не прочитан'}</span><div>${esc(r.reply)}</div></div>` : ''}
+        ${noReply ? '' : `<div class="rans"><div class="tpls">${TPL.map((t, i) => `<button class="chip" data-tpl="${r.id}" data-i="${i}">${esc(t.trim())}</button>`).join('')}</div>
+          <textarea id="ra${r.id}" maxlength="1000" rows="2" placeholder="${r.reply ? 'Дописать ответ…' : 'Ответ ученику — он увидит его в «Профиле» и на «Обзоре»'}"></textarea></div>`}
+        <div class="row" style="margin-top:8px">${noReply
+          ? `<button class="btn sm" data-done="${r.id}">Решено</button>`
+          : rpTab === 'open'
+            ? `<button class="btn sm" data-ans="${r.id}" data-close="1">Ответить и закрыть</button><button class="btn sm sec" data-ans="${r.id}" data-close="">Ответить, не закрывая</button>`
+            : `<button class="btn sm sec" data-ans="${r.id}" data-close="1">Дописать ответ</button><button class="btn sm ghost" data-ans="${r.id}" data-close="">Открыть снова</button>`}
+          <button class="btn sm sec" data-edit="${q.id}">Изменить вопрос</button><button class="btn sm ghost" data-rdel="${r.id}">Удалить</button></div>
       </div></div>`; }).join('')}</div><p class="small muted">Буквы — правильный ответ (нажми, чтобы поменять).</p>`;
+    bindHead();
     $$('[data-fix]', box).forEach(b => b.onclick = async () => {
       const { error } = await sb.from('answers').upsert({ question_id: +b.dataset.fix, answer: b.dataset.l });
       if (error) return toast(error.message);
       $$(`[data-fix="${b.dataset.fix}"]`, box).forEach(x => x.classList.toggle('on', x.dataset.l === b.dataset.l)); toast('Ответ изменён на ' + b.dataset.l);
     });
+    $$('[data-tpl]', box).forEach(b => b.onclick = () => { const ta = $('#ra' + b.dataset.tpl, box); ta.value = TPL[+b.dataset.i]; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
+    $$('[data-ans]', box).forEach(b => b.onclick = async () => {
+      const text = $('#ra' + b.dataset.ans, box)?.value.trim() || '', close = !!b.dataset.close;
+      if (!text && rpTab === 'open' && !close) return toast('Напиши ответ');
+      if (!text && rpTab === 'done' && close) return toast('Напиши, что дописать');
+      b.disabled = true;
+      const { error } = await sb.rpc('report_reply', { p_id: String(b.dataset.ans), p_reply: text, p_close: close });
+      if (error) { b.disabled = false; return toast(error.message); }
+      toast(text ? 'Ответ отправлен' : close ? 'Закрыто' : 'Жалоба снова открыта'); drawReports();
+    });
     $$('[data-done]', box).forEach(b => b.onclick = async () => { const { error } = await sb.from('reports').update({ status: 'done' }).eq('id', +b.dataset.done); if (error) return toast(error.message); drawReports(); });
-    $$('[data-rdel]', box).forEach(b => b.onclick = async () => { const { error } = await sb.from('reports').delete().eq('id', +b.dataset.rdel); if (error) return toast(error.message); drawReports(); });
+    $$('[data-rdel]', box).forEach(b => b.onclick = async () => { if (!(await confirmBox('Удалить жалобу? Ученик её больше не увидит.', 'Удалить', true))) return; const { error } = await sb.from('reports').delete().eq('id', +b.dataset.rdel); if (error) return toast(error.message); drawReports(); });
     $$('[data-edit]', box).forEach(b => b.onclick = () => editQuestion(qm.get(+b.dataset.edit), drawReports));
   };
   drawReports();
@@ -3061,7 +3139,7 @@ async function boot() {
   me = data;
   route();
   stEnsureTicker(); stFlush();
-  refreshJournalBadge();
+  refreshJournalBadge(); refreshReports();
 }
 addEventListener('hashchange', route);
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { me = null; authView(); } });

@@ -10,9 +10,9 @@
   const rpcs = { chapter_stats: [{ chapter_id: 28, questions: 40, with_answers: 40 }, { chapter_id: 30, questions: 20, with_answers: 20 }], my_chapter_progress: [], my_journal_counts: [], user_streaks: [], my_topic_stats: [], leaderboard: [], leaderboard_all: [], my_review_summary: [] };
   Object.assign(rpcs, window.__RPC || {});
   function q(table) {
-    let rows = () => (db[table] || []), filters = [], ord = null, op = 'select', payload = null, single = false, rng = null, cols = null;
+    let rows = () => (db[table] || []), filters = [], ord = null, op = 'select', payload = null, single = false, rng = null, cols = null, cnt = null;
     const b = {
-      select(c) { if (op === 'select') cols = c; return b; }, order(k, o) { if (!ord) ord = [k, o?.ascending !== false]; return b; }, limit(n) { rng = [0, n - 1]; return b; }, range(a, z) { rng = [a, z]; return b; },
+      select(c, o) { if (op === 'select') { cols = c; cnt = o; } return b; }, order(k, o) { if (!ord) ord = [k, o?.ascending !== false]; return b; }, limit(n) { rng = [0, n - 1]; return b; }, range(a, z) { rng = [a, z]; return b; },
       lt(k, v) { filters.push(r => r[k] < v); return b; },
       gte(k, v) { filters.push(r => r[k] >= v); return b; },
       ilike(k, pat) { const rx = new RegExp('^' + pat.replace(/[.*+?^${}()|[\]]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$', 'is'); filters.push(r => rx.test(String(r[k] ?? ''))); return b; },
@@ -38,6 +38,7 @@
       if (ord) out.sort((a, c) => (a[ord[0]] > c[ord[0]] ? 1 : -1) * (ord[1] ? 1 : -1));
       if (rng) out = out.slice(rng[0], rng[1] + 1);
       if (cols && cols !== '*' && !/[(*]/.test(cols)) { const ks = cols.split(',').map(c => c.trim()); out = out.map(r => Object.fromEntries(ks.map(k => [k, r[k]]))); }
+      if (cnt?.count) return { data: cnt.head ? null : out, count: out.length, error: null };
       return { data: single ? out[0] || null : out, error: null };
     }
     return b;
