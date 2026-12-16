@@ -1,6 +1,7 @@
 import random, sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pilot_content import CH  # python3 content/botany/build.py <папка> [admin_id для SQL]
+import importlib  # python3 content/botany/build.py <папка> [admin_id для SQL] [модуль, по умолчанию pilot_content]
+CH = importlib.import_module(sys.argv[3] if len(sys.argv) > 3 else 'pilot_content').CH
 from docx import Document
 from docx.shared import Pt
 LV = {1: 'Лёгкий', 2: 'Средний', 3: 'Сложный'}
@@ -44,4 +45,4 @@ insert into public.cards (deck_id, src_key, ord, front, back) select dk.id, v.k,
 ) v(k,o,f,b);
 """
         open(os.path.join(outd, f'ch{cid}.sql'), 'w', encoding='utf-8').write(s)
-open(os.path.join(outd, 'Ботаника — карточки гл. 12–14.txt'), 'w', encoding='utf-8').write('\n'.join(cards) + '\n')
+open(os.path.join(outd, f'Ботаника — карточки гл. {min(CH)}–{max(CH)}.txt'), 'w', encoding='utf-8').write('\n'.join(cards) + '\n')
