@@ -5,6 +5,8 @@
     chapters: [{ id: 28, title: 'Протисты', note: null, kind: 'chapter' }, { id: 30, title: 'Растения', note: null, kind: 'chapter' }],
     materials: [], app_settings: [{ key: 'invite_code', value: 'x' }]
   };
+  // Класс уже выбран (этап 7), чтобы окно «В каком ты классе?» не закрывало страницу в старых тестах. __ASKGRADE — спросить.
+  if (!window.__ASKGRADE) for (const p of db.profiles) try { if (localStorage.getItem('tb_grade_' + p.id) == null) localStorage.setItem('tb_grade_' + p.id, '9'); } catch {}
   const files = window.__FILES = {};
   let seq = 100;
   const rpcs = { chapter_stats: [{ chapter_id: 28, questions: 40, with_answers: 40 }, { chapter_id: 30, questions: 20, with_answers: 20 }], my_chapter_progress: [], my_journal_counts: [], user_streaks: [], my_topic_stats: [], leaderboard: [], leaderboard_all: [], my_review_summary: [] };
