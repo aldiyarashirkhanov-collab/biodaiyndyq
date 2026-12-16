@@ -137,3 +137,8 @@ revoke execute on function public.study_leaderboard(text) from public, anon;
 grant execute on function public.finish_study(bigint, timestamptz, timestamptz, int, text) to authenticated;
 grant execute on function public.study_now() to authenticated;
 grant execute on function public.study_leaderboard(text) to authenticated;
+
+-- Права на таблицы: новые проекты Supabase не выдают их сами. Какие строки видны, решают правила RLS выше.
+grant select, insert, update, delete on public.study_subjects, public.study_sessions, public.study_prefs, public.study_live to authenticated;
+grant all on public.study_subjects, public.study_sessions, public.study_prefs, public.study_live to service_role;
+notify pgrst, 'reload schema';

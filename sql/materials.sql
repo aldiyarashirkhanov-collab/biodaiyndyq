@@ -54,3 +54,8 @@ create policy tb_materials_read on storage.objects for select to authenticated
 create policy tb_materials_admin on storage.objects for all to authenticated
   using      (bucket_id = 'materials' and exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin))
   with check (bucket_id = 'materials' and exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin));
+
+-- Права на таблицу: новые проекты Supabase не выдают их сами. Какие строки видны, решают правила RLS выше.
+grant select, insert, update, delete on public.materials to authenticated;
+grant all on public.materials to service_role;
+notify pgrst, 'reload schema';

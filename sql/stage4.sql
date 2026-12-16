@@ -95,3 +95,8 @@ revoke execute on function public.ai_answered(uuid, bigint) from public, anon, a
 grant execute on function public.ai_take(uuid, int) to service_role;
 grant execute on function public.ai_refund(uuid) to service_role;
 grant execute on function public.ai_answered(uuid, bigint) to service_role;
+
+-- Права на таблицы: новые проекты Supabase не выдают их сами. Какие строки видны, решают правила RLS выше.
+grant select on public.ai_usage, public.ai_cache, public.ai_advice to authenticated;
+grant all on public.ai_usage, public.ai_cache, public.ai_advice to service_role;
+notify pgrst, 'reload schema';
