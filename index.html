@@ -475,9 +475,6 @@ a.tbtn{display:grid;place-items:center;color:var(--ink);text-decoration:none}
 .sugg{display:flex;flex-wrap:wrap;gap:6px}.sugg[hidden]{display:none}
 .chatf{display:flex;gap:8px;align-items:flex-end}.chatf textarea{flex:1;margin:0;min-height:48px;resize:vertical}.chatf .btn{min-height:48px;min-width:52px;justify-content:center}
 .aiw{margin:0;padding-left:18px;line-height:1.6;color:var(--mute)}
-.aiset .steps{margin:10px 0 0;padding-left:22px;display:grid;gap:12px;line-height:1.5}
-.aiset .steps .row{margin-top:6px;gap:8px}.aiset .steps li.done{color:var(--mute)}.aiset .steps li.done b::after{content:' ✓';color:var(--g)}
-.aiset code{background:var(--soft);padding:1px 6px;border-radius:6px}
 /* ===== Этап 5: свой стиль — «лабораторный журнал» ===== */
 body{font-family:'Golos Text',system-ui,sans-serif;font-feature-settings:normal}
 h1,h2,.wm,.obig,.big,.stamp b,.cmc b,.opt .L,.stin b,.alogo .wm{font-family:Unbounded,'Golos Text',sans-serif}
@@ -1583,7 +1580,6 @@ const aiMem = new Map();                       // ответы этой сесс
 const aiChat = { ch: '', msgs: [] };           // чат живёт до перезагрузки страницы
 let aiLeft = null;                             // сколько новых запросов осталось сегодня (null — без лимита/неизвестно)
 const aiDay = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Almaty' });
-const projectRef = () => (CFG.SUPABASE_URL.match(/\/\/([^.]+)/) || [])[1] || '';
 
 // Простая разметка: **жирный**, списки «- » и «1. », абзацы. Сначала экранируем — HTML из ответа не пройдёт.
 function md(t) {
@@ -1691,24 +1687,10 @@ async function aiView() {
   let st = null;
   try { st = await aiCall('ping'); } catch (e) { st = { error: e.message, setup: e.setup }; }
   const ready = st && st.ok && st.key;
-  const ref = projectRef();
-  const setup = me.is_admin && !ready ? `<section class="card aiset"><h2>Подключить AI — один раз, ~10 минут</h2>
-      <p class="small muted">Ключ Gemini хранится только в секретах Supabase и в код сайта не попадает. Лимит — ${AI_LIMIT} новых запросов в день на ученика, у тебя без лимита.</p>
-      <ol class="steps">
-        <li class="${st?.ok ? 'done' : ''}"><b>База.</b> Нажми «Скопировать SQL» → открой SQL Editor → вставь → <b>Run</b>.
-          <div class="row"><button class="btn sm" id="cps4">Скопировать SQL</button><a class="btn sm sec" href="${sqlEditorUrl()}" target="_blank" rel="noopener">SQL Editor ↗</a></div></li>
-        <li class="${st?.ok ? 'done' : ''}"><b>Функция.</b> Нажми «Скопировать код функции». Открой Edge Functions → <b>Deploy a new function</b> → <b>Via Editor</b>. Назови её <code>ai</code> (маленькими буквами), удали пример, вставь код → <b>Deploy function</b>.
-          <div class="row"><button class="btn sm" id="cpfn">Скопировать код функции</button><a class="btn sm sec" href="https://supabase.com/dashboard/project/${esc(ref)}/functions" target="_blank" rel="noopener">Edge Functions ↗</a></div></li>
-        <li class="${st?.key ? 'done' : ''}"><b>Ключ Gemini.</b> Открой Google AI Studio → <b>Create API key</b> → скопируй ключ.
-          <div class="row"><a class="btn sm sec" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio ↗</a></div></li>
-        <li class="${st?.key ? 'done' : ''}"><b>Секрет.</b> Edge Functions → <b>Secrets</b> → Add new secret: имя <code>GEMINI_API_KEY</code>, значение — твой ключ → <b>Save</b>. Ключ никуда больше не вставляй и никому не отправляй.
-          <div class="row"><a class="btn sm sec" href="https://supabase.com/dashboard/project/${esc(ref)}/functions/secrets" target="_blank" rel="noopener">Secrets ↗</a></div></li>
-        <li><b>Проверка.</b> Обнови эту страницу — эта карточка исчезнет, а в чате ответит AI.</li>
-      </ol>${st?.error ? `<p class="small muted">Сейчас: ${esc(st.error)}</p>` : ''}</section>` : '';
   const chOpts = chapters.length ? chapters : (await loadChapters().catch(() => null), chapters);
   view.innerHTML = `<section class="ohero"><div class="ohx" aria-hidden="true">${logoMark(220)}</div><div class="ok1">Gemini · по Кэмпбеллу</div><h1>AI-помощник</h1>
       <p>Объясняет темы простым языком, разбирает вопросы после теста, даёт подсказки и советует, что повторить.</p><span class="ochip" data-ai-left></span></section>
-    ${setup}${!ready && !me.is_admin ? `<div class="card"><p style="margin:0">AI пока не подключён — админ скоро его включит.</p></div>` : ''}
+    ${!ready ? `<div class="card"><p style="margin:0">${me.is_admin ? `AI сейчас не отвечает${st?.error ? ': ' + esc(st.error) : ''}. Проверь функцию «ai» и секрет GEMINI_API_KEY в Supabase.` : 'AI пока не подключён — админ скоро его включит.'}</p></div>` : ''}
     <div class="aigrid">
       <section class="card chatc"><div class="row" style="justify-content:space-between;gap:10px"><h2 style="margin:0">💬 Объясни тему</h2>
         <select id="aich" aria-label="Глава для контекста" style="width:auto;max-width:60%"><option value="">Без привязки к главе</option>${chOpts.map(c => `<option value="${c.id}" ${String(c.id) === String(aiChat.ch) ? 'selected' : ''}>Гл. ${c.id}. ${esc(c.title)}</option>`).join('')}</select></div>
@@ -1720,8 +1702,6 @@ async function aiView() {
         <h3 style="margin:18px 0 6px">Где ещё есть AI</h3><ul class="small aiw"><li><b>✨ Объясни</b> и <b>🔁 5 похожих</b> — в разборе после теста и в журнале ошибок</li><li><b>💡 Подсказка</b> — во время теста (кроме режима олимпиады и туров)</li></ul></section>
     </div>`;
   aiUsageChip();
-  $('#cps4', view) && ($('#cps4', view).onclick = () => copySql('sql/stage4.sql', /ai_take/));
-  $('#cpfn', view) && ($('#cpfn', view).onclick = () => copySql('supabase/functions/ai/index.ts', /Deno\.serve/));
   $('#advgo', view).onclick = () => aiInto($('#advbox', view), 'adv', () => aiCall('advice'));
   if (aiMem.has('adv')) $('#advbox', view).innerHTML = md(aiMem.get('adv'));
   const chat = $('#chat', view), q = $('#chatq', view);

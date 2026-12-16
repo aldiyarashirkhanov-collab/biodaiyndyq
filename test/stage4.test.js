@@ -47,7 +47,7 @@ const calls = p => p.evaluate(() => window.__AICALLS);
 
   // --- не подключено ---
   let p = await open(b, phone, '#ai', { ai: false });
-  ok(await p.locator('.aiset .steps li').count() === 5 && await p.locator('#cpfn').count() === 1, 'админ: инструкция подключения из 5 шагов');
+  ok(await p.locator('.aiset').count() === 0 && /AI сейчас не отвечает/.test(await p.textContent('#view')), 'админ: короткое сообщение без инструкции подключения');
   await p.screenshot({ path: path.join(out, 's4-phone-setup.png'), fullPage: true });
   await p.context().close();
   p = await open(b, phone, '#ai', { ai: false, admin: false });
