@@ -2544,7 +2544,7 @@ function readTxt(text, fname) {
 }
 function guessChapter(name) {
   const m = name.match(/(?:гл(?:ава)?|ch(?:apter)?)\.?\s*(\d{1,2})/i) || name.match(/(?:^|::|\s)(\d{1,2})(?=[\s.\-–:]|$)/);
-  const n = m ? +m[1] : null; return chapters.some(c => c.id === n) ? n : '';
+  const n = m ? chId(+m[1]) : null; return chapters.some(c => c.id === n) ? n : ''; // номер по книге выбранного курса
 }
 function importDialog() {
   dialog(`<h2>Импорт из Anki</h2><p class="small muted">В Anki: Файл → Экспорт → «Колода Anki (.apkg)» или «Записи в виде текста (.txt)». Берётся только текст, картинки и звук пропускаются. Повторная загрузка той же колоды обновит карточки и сохранит прогресс.</p>
