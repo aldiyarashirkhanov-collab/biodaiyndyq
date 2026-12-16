@@ -6,7 +6,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const env = (k: string) => Deno.env.get(k) || '';
 const LIMIT = Number(env('AI_DAILY_LIMIT') || 30);
-const MODELS = [env('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
+const MODELS = [...new Set([env('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'].filter(Boolean))];
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -45,27 +45,37 @@ type Msg = { role: 'user' | 'model'; parts: Part[] };
 async function gemini(system: string, contents: Msg[], opts: { json?: boolean; temperature?: number } = {}): Promise<{ text: string; model: string }> {
   const key = env('GEMINI_API_KEY');
   if (!key) throw new AiError('AI ещё не настроен: админ должен добавить секрет GEMINI_API_KEY в Supabase', 503);
+  // Если модель перегружена или упёрлась в минутный лимит — пробуем следующую; два круга с паузой
   let last: AiError | null = null;
-  for (const model of MODELS) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents,
-        generationConfig: { temperature: opts.temperature ?? 0.4, maxOutputTokens: 8192, ...(opts.json ? { responseMimeType: 'application/json' } : {}) },
-      }),
-    });
-    const j = await r.json().catch(() => null);
-    const em = String(j?.error?.message || '');
-    if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(em))) { last = new AiError('Модель Gemini не найдена: ' + model, 502); continue; }
-    if (r.status === 429) throw new AiError('Бесплатный лимит Gemini на эту минуту закончился. Попробуй через минуту.', 429);
-    if (r.status === 400 && /api key/i.test(em)) throw new AiError('Ключ Gemini не подходит — админ должен проверить секрет GEMINI_API_KEY', 503);
-    if (!r.ok) throw new AiError('Gemini: ' + (em || 'ошибка ' + r.status), 502);
-    const parts = j?.candidates?.[0]?.content?.parts || [];
-    const text = parts.filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text || '').join('').trim();
-    if (!text) throw new AiError('Gemini не дал ответа (возможно, сработал фильтр). Попробуй ещё раз.', 502);
-    return { text, model };
+  const busy = new AiError('Gemini сейчас перегружен. Попробуй ещё раз через минуту.', 503);
+  for (let round = 0; round < 2; round++) {
+    if (round) await new Promise(r => setTimeout(r, 2000));
+    for (const model of MODELS) {
+      let r: Response;
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents,
+            generationConfig: { temperature: opts.temperature ?? 0.4, maxOutputTokens: 8192, ...(opts.json ? { responseMimeType: 'application/json' } : {}) },
+          }),
+        });
+      } catch { last = busy; continue; }
+      const j = await r.json().catch(() => null);
+      const em = String(j?.error?.message || '');
+      if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(em))) { last = last || new AiError('Модель Gemini не найдена: ' + model, 502); continue; }
+      if (r.status === 400 && /api key/i.test(em)) throw new AiError('Ключ Gemini не подходит — админ должен проверить секрет GEMINI_API_KEY', 503);
+      if (r.status === 429) { last = new AiError('Бесплатный лимит Gemini на эту минуту закончился. Попробуй через минуту.', 429); continue; }
+      if (r.status >= 500 || /overloaded|high demand|unavailable|try again/i.test(em)) { last = busy; continue; }
+      if (!r.ok) throw new AiError('Gemini: ' + (em || 'ошибка ' + r.status), 502);
+      const parts = j?.candidates?.[0]?.content?.parts || [];
+      const text = parts.filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text || '').join('').trim();
+      if (!text) throw new AiError('Gemini не дал ответа (возможно, сработал фильтр). Попробуй ещё раз.', 502);
+      return { text, model };
+    }
+    if (last?.status === 502) break; // ни одной модели не нашлось — второй круг не поможет
   }
   throw last || new AiError('Нет доступной модели Gemini', 502);
 }
