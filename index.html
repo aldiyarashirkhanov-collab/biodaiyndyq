@@ -565,6 +565,15 @@ header.top{background:color-mix(in srgb,var(--page) 90%,transparent);border-bott
 a.btn{text-decoration:none}
 @media(max-width:430px){.cmap{grid-template-columns:repeat(4,1fr)}.stamps{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.stamp{min-width:0;padding:8px 10px 7px}.stamp b{font-size:18px}.stamp span{font-size:12px;white-space:nowrap}}
 @media(min-width:780px){.ogrid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}@media(max-width:779px){.ogrid{grid-template-columns:1fr}}
+/* ===== Карточки: строки колод по частям учебника ===== */
+.dsh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 0 8px}.dsh .gh{margin:0}.dsh .gh small{font-weight:500;color:var(--mute);font-size:13px;margin-left:4px}
+.dshelf{display:grid;grid-auto-flow:column;grid-auto-columns:184px;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:2px 2px 10px;scrollbar-width:thin}
+.dshelf .deck{scroll-snap-align:start;padding:10px 12px;gap:4px;min-height:112px}
+.dshelf .deck .t{font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dshelf .deck .dk{font-size:13px}
+.dshelf .deck.hasdue{border-color:var(--g2l)}
+.dch{font-size:12px;font-weight:600;color:var(--g)}
+@media(max-width:520px){.dshelf{grid-auto-columns:150px}}
 /* ===== Этап 6: компактные материалы — полки по горизонтали ===== */
 .mshh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 10px}.mshh .gh{margin:0}
 .mshelf{display:grid;grid-auto-flow:column;grid-auto-columns:150px;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:2px 2px 10px;margin-bottom:10px;scrollbar-width:thin}
@@ -2221,6 +2230,9 @@ async function loadDecks() {
   return true;
 }
 
+// Части учебника Кэмпбелла: каждая — одна строка колод, листается вбок
+const CUNITS = [[1, 5, '🧪 Химия жизни'], [6, 12, '🔬 Клетка'], [13, 21, '🧬 Генетика'], [22, 26, '🦕 Эволюция'],
+  [27, 34, '🌿 Разнообразие жизни'], [35, 39, '🌱 Растения'], [40, 51, '🫀 Животные'], [52, 56, '🌍 Экология']];
 async function cardsView() {
   const view = shell('cards', loading());
   try {
@@ -2228,14 +2240,19 @@ async function cardsView() {
     if (!(await loadDecks())) { view.innerHTML = NO_DB3; return; }
     const sum = k => decks.reduce((s, d) => s + Number(deckStats[d.id]?.[k] || 0), 0);
     const due = sum('due'), fresh = Math.min(sum('fresh'), newLeftToday());
-    const groups = [...chapters.map(c => ({ c, ds: decks.filter(d => d.chapter_id === c.id) })), { c: null, ds: decks.filter(d => !chapters.some(c => c.id === d.chapter_id)) }].filter(g => g.ds.length);
+    const byCh = (a, b) => (a.chapter_id || 0) - (b.chapter_id || 0) || a.title.localeCompare(b.title, 'ru');
+    const inUnit = (d, u) => d.chapter_id >= u[0] && d.chapter_id <= u[1] && chapters.some(c => c.id === d.chapter_id);
+    const groups = [...CUNITS.map(u => ({ t: u[2], sub: `гл. ${u[0]}–${u[1]}`, ds: decks.filter(d => inUnit(d, u)).sort(byCh) })),
+      { t: '📦 Другие колоды', sub: '', ds: decks.filter(d => !CUNITS.some(u => inUnit(d, u))).sort(byCh) }].filter(g => g.ds.length);
     view.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>Карточки</h1><p class="muted" style="margin:0">Колоды команды по главам. Оцени, насколько легко вспомнил ответ, — карточка вернётся тогда, когда начнёшь её забывать.</p></div>
       ${me.is_admin ? `<button class="btn" id="imp">Импорт из Anki</button>` : ''}</div>
       ${decks.length ? `<button class="act hot ${due + fresh ? '' : 'calm'}" id="all" style="width:100%;margin:18px 0 6px"><span class="ai">↻</span><b>Учить всё на сегодня</b><small>${due + fresh ? `к повторению ${due} · новых ${fresh}` : 'на сегодня всё 🎉'}</small></button>
       <div class="row small muted" style="margin-bottom:18px"><label for="npd" style="margin:0">Новых карточек в день:</label><select id="npd" style="width:auto;padding:6px 10px">${[0, 10, 20, 30, 50, 100].map(n => `<option ${n === newPerDay() ? 'selected' : ''}>${n}</option>`).join('')}</select><span>осталось сегодня: ${newLeftToday()}</span></div>
-      ${groups.map(g => `<h3 class="gh">${g.c ? `Гл. ${g.c.id}. ${esc(g.c.title)}` : 'Другие колоды'}</h3><div class="grid">${g.ds.map(d => { const s = deckStats[d.id] || {};
-        return `<button class="ch deck" data-d="${d.id}"><span class="t">${esc(d.title)}</span>
-          <span class="dk"><span class="due">${s.due || 0}</span><span class="new">${s.fresh || 0}</span><span class="muted">из ${s.total || 0}</span></span></button>`; }).join('')}</div>`).join('')}`
+      ${groups.map(g => { const due = g.ds.reduce((n, d) => n + Number(deckStats[d.id]?.due || 0), 0);
+        return `<div class="dsh"><h3 class="gh">${g.t} <small>${g.sub}${g.sub ? ' · ' : ''}${g.ds.length} ${plural(g.ds.length, 'колода', 'колоды', 'колод')}</small></h3>${due ? `<span class="tag ok">${due} к повторению</span>` : ''}</div>
+        <div class="dshelf">${g.ds.map(d => { const s = deckStats[d.id] || {}, c = chapters.find(x => x.id === d.chapter_id);
+        return `<button class="ch deck ${s.due ? 'hasdue' : ''}" data-d="${d.id}">${c ? `<span class="dch" title="${esc(c.title)}">Гл. ${c.id}</span>` : ''}<span class="t">${esc(d.title)}</span>
+          <span class="dk"><span class="due">${s.due || 0}</span><span class="new">${s.fresh || 0}</span><span class="muted">из ${s.total || 0}</span></span></button>`; }).join('')}</div>`; }).join('')}`
       : `<div class="empty"><h2>Колод пока нет</h2><p>${me.is_admin ? 'Нажми «Импорт из Anki» и выбери файл .apkg или текстовый экспорт.' : 'Админ скоро загрузит колоды.'}</p></div>`}
       <p class="small muted" style="margin-top:22px"><span class="dk"><span class="due">0</span></span> — к повторению сегодня, <span class="dk"><span class="new">0</span></span> — новые. Каждая оценка карточки = 1 очко в рейтинге.</p>`;
     $('#imp', view) && ($('#imp', view).onclick = importDialog);
