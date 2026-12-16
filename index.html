@@ -592,6 +592,7 @@ a.btn{text-decoration:none}
 .mshh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 10px}.mshh .gh{margin:0}
 .mshelf{display:grid;grid-auto-flow:column;grid-auto-columns:150px;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:2px 2px 10px;margin-bottom:10px;scrollbar-width:thin}
 .mshelf>.mat{scroll-snap-align:start}
+.mshelf.vid{grid-auto-columns:220px}.mgrid.vid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 .mgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .mat .mcov{aspect-ratio:4/5}
 .mat .mph{font-size:28px}.mat .mpt{font-size:13px;-webkit-line-clamp:3}
@@ -602,7 +603,7 @@ a.btn{text-decoration:none}
 .mat .mact{padding-top:6px}.mat .mact .btn.sm{min-height:32px;font-size:13px;padding:0 10px}
 .mrev .list{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(260px,320px);overflow-x:auto;padding-bottom:8px}
 .mrv{padding:10px 12px}.mrv .small{font-size:13px}
-@media(max-width:520px){.mshelf{grid-auto-columns:132px;gap:10px}.mgrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}.mrev .list{grid-auto-columns:82%}}
+@media(max-width:520px){.mshelf.vid{grid-auto-columns:200px}.mgrid.vid{grid-template-columns:1fr 1fr}.mshelf{grid-auto-columns:132px;gap:10px}.mgrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}.mrev .list{grid-auto-columns:82%}}
 /* Обложки без фото: в тёмной теме — приглушённые */
 .mat .mcov.ytc{aspect-ratio:16/9} /* обложка YouTube — превью видео */
 .mcov.none .mplay{display:none} /* кнопка ▶ не закрывает название видео без обложки */
@@ -3157,6 +3158,12 @@ const matPub = m => (m.status || 'published') === 'published';
 const matInCourse = m => !m.course || m.course === course; // материал без курса — для всех
 const matMine = m => m.created_by && m.created_by === me.id;
 let matAuthors = new Map(); // id → {display_name, is_admin}
+const vidGroups = list => { // видео по подборкам: подпись после «·» в описании (EdLight Biology · уроки по Кэмпбеллу)
+  const out = [];
+  for (const m of list) { const g = (m.description || '').replace(/^.*?·\s*/, '').replace(/^./, c => c.toUpperCase()) || 'Другие видео'; let x = out.find(y => y[0] === g); if (!x) out.push(x = [g, []]); x[1].push(m); }
+  return out;
+};
+let matVg = null;          // открытая подборка видео (null — все полки)
 let matSuggest = false;     // этап 6 установлен: ученики могут предлагать
 async function loadMatAuthors(rows) {
   const ids = [...new Set(rows.map(m => m.created_by).filter(id => id && !matAuthors.has(id)))];
@@ -3268,11 +3275,24 @@ async function materialsView(sec) {
     const list = rows.filter(m => (sec === 'all' || m.section === sec) && (!q || (m.title + ' ' + (m.description || '')).toLowerCase().includes(q)));
     const box = $('#mlist', view);
     if (!list.length) { box.innerHTML = `<div class="empty">${q ? 'Ничего не нашлось.' : rows.length ? 'В этом разделе пока пусто.' : `Библиотека пуста${me.is_admin ? ' — добавь первую книгу кнопкой «+ Материал».' : matSuggest ? '. Знаешь хорошую книгу или конспект? Нажми «+ Предложить».' : '. Админ скоро добавит книги.'}`}</div>`; return; }
+    if (sec === 'video' && !q) { // видео — по подборкам (плейлистам): у каждой своя полка
+      const groups = vidGroups(list);
+      if (matVg && !groups.some(g => g[0] === matVg)) matVg = null;
+      const one = matVg ? groups.find(g => g[0] === matVg) : groups.length === 1 ? groups[0] : null;
+      box.innerHTML = one
+        ? `${groups.length > 1 ? '<button class="btn sm ghost" data-vg="" style="margin-bottom:6px">← Все подборки</button>' : ''}<div class="mshh"><h3 class="gh">🎬 ${esc(one[0])} <small class="muted">${one[1].length}</small></h3></div><div class="mgrid vid">${one[1].map(matCard).join('')}</div>`
+        : groups.map(([g, n], i) => `<div class="mshh"><h3 class="gh">🎬 ${esc(g)} <small class="muted">${n.length}</small></h3>${n.length > 2 ? `<button class="btn sm ghost" data-vg="${i}">Все ${n.length} →</button>` : ''}</div><div class="mshelf vid">${n.map(matCard).join('')}</div>`).join('');
+      bindMat(box, rows, reload);
+      $$('[data-vg]', box).forEach(b => b.onclick = () => { matVg = b.dataset.vg === '' ? null : groups[+b.dataset.vg][0]; draw(); view.scrollIntoView?.({ block: 'start' }); });
+      return;
+    }
     box.innerHTML = sec === 'all' && !q
       ? MSECT.filter(s => list.some(m => m.section === s[0])).map(s => { const n = list.filter(m => m.section === s[0]);
+          if (s[0] === 'video') return vidGroups(n).map(([g, v], i) => `<div class="mshh"><h3 class="gh">🎬 ${esc(g)} <small class="muted">${v.length}</small></h3>${v.length > 2 ? `<button class="btn sm ghost" data-vg="${i}">Все ${v.length} →</button>` : ''}</div><div class="mshelf vid">${v.map(matCard).join('')}</div>`).join('');
           return `<div class="mshh"><h3 class="gh">${s[3]} ${esc(s[1])}</h3>${n.length > 2 ? `<button class="btn sm ghost" data-s="${s[0]}">Все ${n.length} →</button>` : ''}</div><div class="mshelf">${n.map(matCard).join('')}</div>`; }).join('')
       : `<div class="mgrid">${list.map(matCard).join('')}</div>`;
     bindMat(box, rows, reload);
+    $$('[data-vg]', box).forEach(b => b.onclick = () => { matVg = vidGroups(list.filter(m => m.section === 'video'))[+b.dataset.vg][0]; materialsView('video'); });
     $$('[data-s]', box).forEach(b => b.onclick = () => materialsView(b.dataset.s));
   };
   bindMatRev(view, all, reload);
