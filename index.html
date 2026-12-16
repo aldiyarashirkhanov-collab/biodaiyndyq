@@ -261,7 +261,7 @@ nav.tabs a .nbadge[hidden]{display:none}
 label.mfile{display:inline-flex;margin:0;color:var(--ink);font-size:14px}
 .mrow{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .mchip{display:flex;align-items:center;gap:8px;flex:none;max-width:240px;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 10px 6px 6px;cursor:pointer;text-align:left;font-size:14px;font-weight:600;line-height:1.25}
-.mchip img{width:30px;height:40px;object-fit:cover;border-radius:5px}.mchip>span:first-child{font-size:20px;width:30px;text-align:center}
+.mchip img{width:30px;height:40px;object-fit:cover;border-radius:5px}.mchip img.ytm{width:53px;height:30px}.mchip>span:first-child{font-size:20px;width:30px;text-align:center}
 .mchip span:last-child{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #rmat{margin-top:4px}#jmat{margin-bottom:4px}
 .bnav{--nn:7}
@@ -604,6 +604,7 @@ a.btn{text-decoration:none}
 .mrv{padding:10px 12px}.mrv .small{font-size:13px}
 @media(max-width:520px){.mshelf{grid-auto-columns:132px;gap:10px}.mgrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}.mrev .list{grid-auto-columns:82%}}
 /* Обложки без фото: в тёмной теме — приглушённые */
+.mat .mcov.ytc{aspect-ratio:16/9} /* обложка YouTube — превью видео */
 .mcov.none .mplay{display:none} /* кнопка ▶ не закрывает название видео без обложки */
 .mcov.none.s-books{background:linear-gradient(160deg,light-dark(var(--g),#1f5c4a),light-dark(var(--g2),#11261f))}
 .mcov.none.s-olymp{background:linear-gradient(160deg,light-dark(#ff8a6b,#7d3f2f),light-dark(var(--acc),#3b1d16));color:light-dark(#fff,#ffe1d6)}
@@ -3221,8 +3222,8 @@ const matCard = m => {
   const meta = [m.file_path ? (fileExt(m.file_name || m.file_path).toUpperCase() + (m.file_size ? ' · ' + fmtSize(m.file_size) : '')) : yt ? 'YouTube' : (safeUrl(m.url) ? new URL(m.url).hostname.replace(/^www\./, '') : ''),
     m.chapter_ids?.length ? 'гл. ' + fmtChapters(m.chapter_ids.map(chNo)) : ''].filter(Boolean).join(' · ');
   return `<article class="mat">
-    <button class="mcov ${m.cover_path ? '' : 'none'} s-${esc(m.section)}" data-open="${m.id}" aria-label="${esc(act.replace(/[▶↗]/g, '').trim() + ': ' + m.title)}">
-      ${m.cover_path ? `<img src="${esc(coverUrl(m.cover_path))}" alt="" loading="lazy">` : `<span class="mph" aria-hidden="true">${s[3]}</span><span class="mpt">${esc(m.title)}</span>`}
+    <button class="mcov ${m.cover_path || yt ? '' : 'none'}${!m.cover_path && yt ? ' ytc' : ''} s-${esc(m.section)}" data-open="${m.id}" aria-label="${esc(act.replace(/[▶↗]/g, '').trim() + ': ' + m.title)}">
+      ${m.cover_path ? `<img src="${esc(coverUrl(m.cover_path))}" alt="" loading="lazy">` : yt ? `<img src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy">` : `<span class="mph" aria-hidden="true">${s[3]}</span><span class="mpt">${esc(m.title)}</span>`}
       ${isNewMat(m) ? '<span class="mnew">Новое</span>' : ''}${yt ? '<span class="mplay" aria-hidden="true">▶</span>' : ''}</button>
     <div class="mbody"><b class="mt">${esc(m.title)}</b>${m.description ? `<span class="md">${esc(m.description)}</span>` : ''}${meta ? `<span class="mm">${esc(meta)}</span>` : ''}
       ${matAuthor(m) ? `<span class="mm mau">добавил(а) ${esc(matAuthor(m))}</span>` : ''}
@@ -3410,7 +3411,7 @@ async function chapterMaterials(el, chapterId) {
   if (!matByChapter.has(chapterId)) matByChapter.set(chapterId, soft(sb.from('materials').select('*').contains('chapter_ids', [chapterId]).order('created_at', { ascending: false }), []));
   const rows = (await matByChapter.get(chapterId) || []).filter(matPub);
   if (!rows.length || !el.isConnected) return;
-  el.innerHTML = `<h3 style="margin:18px 0 8px">Материалы к главе</h3><div class="mrow">${rows.map(m => `<button class="mchip" data-open="${m.id}">${m.cover_path ? `<img src="${esc(coverUrl(m.cover_path))}" alt="" loading="lazy">` : `<span aria-hidden="true">${msect(m.section)[3]}</span>`}<span>${esc(m.title)}</span></button>`).join('')}</div>`;
+  el.innerHTML = `<h3 style="margin:18px 0 8px">Материалы к главе</h3><div class="mrow">${rows.map(m => `<button class="mchip" data-open="${m.id}">${m.cover_path ? `<img src="${esc(coverUrl(m.cover_path))}" alt="" loading="lazy">` : ytId(m.url) ? `<img class="ytm" src="https://i.ytimg.com/vi/${ytId(m.url)}/default.jpg" alt="" loading="lazy">` : `<span aria-hidden="true">${msect(m.section)[3]}</span>`}<span>${esc(m.title)}</span></button>`).join('')}</div>`;
   bindMat(el, rows);
 }
 
