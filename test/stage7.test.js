@@ -89,7 +89,9 @@ const text = (p, sel) => p.locator(sel).innerText();
   ok(/гл\. 5/.test(await p.locator('#mlist .mat', { hasText: 'Ботаника 7 класс' }).innerText()), 'у материала — глава по книге (5, а не 105)');
 
   // смена курса
-  await p.click('#tcrs'); await p.click('[data-crs="zoology"]'); await p.waitForTimeout(700);
+  await p.click('#tcrs');
+  ok(await p.locator('[data-crs="anatomy"]').count() > 0, 'в выборе курса есть «Анатомия»');
+  await p.click('[data-crs="zoology"]'); await p.waitForTimeout(700);
   ok((await DB(p, 'profiles'))[0].course === 'zoology', 'курс сменён и сохранён');
   ok(await p.locator('#mlist .mt').allInnerTexts().then(t => t.join() === 'Сборник задач для всех'), 'зоология: в материалах только общее');
   await go(p, '#home');

@@ -7,7 +7,7 @@
 alter table public.chapters add column if not exists course text not null default 'campbell';
 alter table public.chapters add column if not exists draft boolean not null default false;
 alter table public.chapters drop constraint if exists chapters_course_chk;
-alter table public.chapters add constraint chapters_course_chk check (course in ('campbell', 'botany', 'zoology'));
+alter table public.chapters add constraint chapters_course_chk check (course in ('campbell', 'botany', 'zoology', 'anatomy'));
 
 -- Черновики видят только админы. Это правило «ограничивающее»: оно добавляется к уже существующим правилам чтения глав.
 create or replace function public.tb_is_admin() returns boolean
@@ -43,11 +43,11 @@ end $$;
 do $$ begin
   if to_regclass('public.materials') is not null then
     alter table public.materials drop constraint if exists materials_course_chk;
-    alter table public.materials add constraint materials_course_chk check (course is null or course in ('campbell', 'botany', 'zoology'));
+    alter table public.materials add constraint materials_course_chk check (course is null or course in ('campbell', 'botany', 'zoology', 'anatomy'));
   end if;
   if to_regclass('public.decks') is not null then
     alter table public.decks drop constraint if exists decks_course_chk;
-    alter table public.decks add constraint decks_course_chk check (course is null or course in ('campbell', 'botany', 'zoology'));
+    alter table public.decks add constraint decks_course_chk check (course is null or course in ('campbell', 'botany', 'zoology', 'anatomy'));
   end if;
 end $$;
 
@@ -57,7 +57,7 @@ alter table public.profiles add column if not exists course text;
 alter table public.profiles drop constraint if exists profiles_grade_chk;
 alter table public.profiles add constraint profiles_grade_chk check (grade is null or grade between 1 and 11);
 alter table public.profiles drop constraint if exists profiles_course_chk;
-alter table public.profiles add constraint profiles_course_chk check (course is null or course in ('campbell', 'botany', 'zoology'));
+alter table public.profiles add constraint profiles_course_chk check (course is null or course in ('campbell', 'botany', 'zoology', 'anatomy'));
 
 notify pgrst, 'reload schema';
 

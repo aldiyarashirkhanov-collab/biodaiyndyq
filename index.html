@@ -975,12 +975,13 @@ async function loadChapters() {
 const COURSES = {
   campbell: { t: 'Кэмпбелл', e: '📗', base: 0, sub: '8–9 класс · Campbell Biology', of: 'Кэмпбелла' },
   botany: { t: 'Ботаника', e: '🌿', base: 100, sub: '7 класс · растения, грибы, водоросли', of: 'по ботанике' },
-  zoology: { t: 'Зоология', e: '🦋', base: 200, sub: '7 класс · животные', of: 'по зоологии' }
+  zoology: { t: 'Зоология', e: '🦋', base: 200, sub: '7 класс · животные', of: 'по зоологии' },
+  anatomy: { t: 'Анатомия', e: '🫀', base: 300, sub: '8 класс · человек и его здоровье', of: 'по анатомии' }
 };
 const COURSE_KEYS = Object.keys(COURSES);
 let course = 'campbell';
 let hasCourseCol = null; // запущен ли stage7.sql (у глав есть course и draft)
-const courseById = id => id > 100 && id < 200 ? 'botany' : id > 200 && id < 300 ? 'zoology' : 'campbell';
+const courseById = id => id > 100 && id < 200 ? 'botany' : id > 200 && id < 300 ? 'zoology' : id > 300 && id < 400 ? 'anatomy' : 'campbell';
 const courseOf = c => COURSES[c?.course] && c.course !== 'campbell' ? c.course : courseById(c?.id);
 const chNo = id => id > 100 && id < 1000 ? id % 100 : id;              // номер главы в книге
 const chId = (n, k = course) => (COURSES[k]?.base || 0) + n;            // номер в книге → id в базе
@@ -3064,7 +3065,7 @@ async function adminView() {
        <div class="row"><button class="btn" id="cps2">Скопировать SQL</button><a class="btn sec" href="${sqlEditorUrl()}" target="_blank" rel="noopener">Открыть SQL Editor ↗</a></div>`}</div>
   <div class="sect card"><h2>Жалобы на вопросы</h2><div id="rpl">${loading()}</div></div>
   <div class="sect card"><h2>1. Загрузка глав и туров (.docx)</h2><p class="muted small">Главы: выбери файлы тестбанка, например «28 Протисты.docx». Номер и название главы берутся из имени файла. Ботаника и зоология — так же, номер по книге: «5 Строение цветка.docx»; такие главы сохраняются черновиками. Олимпиадный тур: название берётся из имени файла, например «КБО 2025 — 1 тур.docx». Если в файле есть строки «Ответ: B», ответы подтянутся сами. Повторная загрузка обновит вопросы.</p>
-    <div class="row"><select id="ik" class="grow" style="width:auto"><option value="chapter">Главы Кэмпбелла</option><option value="botany">Главы: Ботаника (черновик)</option><option value="zoology">Главы: Зоология (черновик)</option><option value="olympiad">Олимпиадный тур</option></select>
+    <div class="row"><select id="ik" class="grow" style="width:auto"><option value="chapter">Главы Кэмпбелла</option><option value="botany">Главы: Ботаника (черновик)</option><option value="zoology">Главы: Зоология (черновик)</option><option value="anatomy">Главы: Анатомия (черновик)</option><option value="olympiad">Олимпиадный тур</option></select>
     <span id="ikl" style="display:none" class="row"><input id="itl" type="number" min="1" max="600" value="100" style="width:90px" aria-label="Минут на тур"><span class="small muted">мин на тур</span></span></div>
     <input type="file" id="fi" accept=".docx" multiple style="margin-top:10px"><div id="imp"></div></div>
   <div class="sect card"><h2>2. Ключ ответов из текста</h2><p class="muted small">Вставь текст английского оригинала тестбанка (с строками «Answer: B») или просто список вида «1 B, 2 C, 3 A».</p>
