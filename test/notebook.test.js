@@ -1,4 +1,4 @@
-// Ноутбук AI (как NotebookLM) в браузере на поддельном Supabase: node test/notebook.test.js
+// NotebookLM в браузере на поддельном Supabase: node test/notebook.test.js
 const { chromium, devices } = require('playwright');
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(__dirname, 'out'); fs.mkdirSync(out, { recursive: true });
@@ -57,12 +57,12 @@ const tile = async (p, k, wait = 700) => { await p.click(`[data-st="${k}"]`); aw
 (async () => {
   const b = await chromium.launch({ proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined });
 
-  // ---- ученица на телефоне: из окна главы в Ноутбук ----
+  // ---- ученица на телефоне: из окна главы в NotebookLM ----
   let p = await open(b, devices['iPhone 13'], '#tests', {});
   await p.click('#chg .ch'); await p.waitForTimeout(500);
-  ok(await p.locator('.nbgo').count() === 1, 'в окне главы есть кнопка «Ноутбук AI»');
+  ok(await p.locator('.nbgo').count() === 1, 'в окне главы есть кнопка «NotebookLM»');
   await p.click('.nbgo'); await p.waitForTimeout(900);
-  ok(/#nbk\?ch=105/.test(p.url()) && /Ноутбук AI/.test(await view(p)), 'Ноутбук открылся по ссылке #nbk?ch=105');
+  ok(/#nbk\?ch=105/.test(p.url()) && /NotebookLM/.test(await view(p)), 'NotebookLM открылся по ссылке #nbk?ch=105');
   ok(await p.locator('.nbkm [data-pane="studio"].on').count() === 1, 'с главы открывается сразу «Студия»');
   ok(await p.locator('[data-st]').count() === 7, 'в студии 7 инструментов');
   await p.screenshot({ path: path.join(out, 'nbk-studio-phone.png'), fullPage: true });
@@ -139,7 +139,7 @@ const tile = async (p, k, wait = 700) => { await p.click(`[data-st="${k}"]`); aw
 
   // ---- компьютер, админ, готовые материалы ----
   p = await open(b, { viewport: { width: 1440, height: 950 } }, '#nbk', { notes: true, admin: true });
-  ok(await p.locator('.side a[href="#nbk"]').count() === 1, 'пункт «Ноутбук» в боковом меню');
+  ok(await p.locator('.side a[href="#nbk"]').count() === 1, 'пункт «NotebookLM» в боковом меню');
   ok(await p.locator('.nbkp[data-p="src"]').isVisible() && await p.locator('.nbkp[data-p="studio"]').isVisible() && await p.locator('#chat').isVisible(), 'на компьютере три колонки: источники, чат, студия');
   ok(await p.locator('[data-st="map"] .rd').count() === 1 && await p.locator('[data-st="report"] .rd').count() === 1, 'готовые материалы помечены «готово»');
   await p.screenshot({ path: path.join(out, 'nbk-desktop.png') });

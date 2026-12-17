@@ -635,7 +635,7 @@ a.btn{text-decoration:none}
 .myrep .tag{margin-left:4px}
 .orep{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;margin-bottom:14px;font:inherit;color:var(--ink);background:var(--sun);border-color:var(--sunb)}
 .orep .e{font-size:24px}.orep small{display:block;color:var(--mute)}.orep .ar{font-size:22px;color:var(--mute)}
-/* ===== Ноутбук AI ===== */
+/* ===== NotebookLM ===== */
 .wrap.wide{max-width:1440px}
 .nbkhead h1{margin:0 0 4px}.nbkhead p{margin:0 0 12px}
 .nbkm{margin-bottom:12px;flex-wrap:nowrap}.nbkm button{padding:9px 4px;font-size:14.5px}
@@ -1131,11 +1131,11 @@ const IC = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
 };
 const ico = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const NAVT = { home: 'Обзор', tests: 'Тесты', timer: 'Таймер', journal: 'Ошибки', cards: 'Карточки', mat: 'Материалы', olymp: 'Олимпиады', rating: 'Рейтинг', ai: 'AI-помощник', nbk: 'Ноутбук AI', profile: 'Профиль', admin: 'Админ' };
+const NAVT = { home: 'Обзор', tests: 'Тесты', timer: 'Таймер', journal: 'Ошибки', cards: 'Карточки', mat: 'Материалы', olymp: 'Олимпиады', rating: 'Рейтинг', ai: 'AI-помощник', nbk: 'NotebookLM', profile: 'Профиль', admin: 'Админ' };
 const PILL = ['home', 'journal', 'tests', 'ai'];
 const PILLT = { ai: 'AI' };
 const RAIL = [['home', 'tests', 'journal', 'cards', 'ai', 'nbk', 'timer'], ['olymp', 'rating', 'mat', 'profile']];
-const RAILT = { ai: 'AI', nbk: 'Ноутбук' };
+const RAILT = { ai: 'AI', nbk: 'NotebookLM' };
 const railLink = (k, active) => `<a href="#${k}" class="${k === active ? 'on' : ''}" ${k === active ? 'aria-current="page"' : ''} title="${NAVT[k]}"><span class="pi">${ico(k)}${k === 'journal' ? jBadge() : nBadge(k)}</span><span>${RAILT[k] || NAVT[k]}</span></a>`;
 const MORE = ['nbk', 'timer', 'cards', 'mat', 'olymp', 'rating', 'profile'];
 const curTheme = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -1323,7 +1323,7 @@ async function overviewView() {
       <div class="acts">
         <button class="act" id="exam"><span class="ai">⏱</span><b>Режим олимпиады</b><small>случайные вопросы на время, ответы в конце</small></button>
         <button class="act" id="bmk"><span class="ai">★</span><b>Закладки</b><small>${bookmarks.size ? `${bookmarks.size} ${plural(bookmarks.size, 'вопрос', 'вопроса', 'вопросов')}` : 'отмечай сложные вопросы звёздочкой'}</small></button>
-        <a class="act" href="#nbk"><span class="ai">🧠</span><b>Ноутбук AI</b><small>видеоурок, подкаст, карта понятий и чат по учебнику</small></a>
+        <a class="act" href="#nbk"><span class="ai">🧠</span><b>NotebookLM</b><small>видеоурок, подкаст, карта понятий и чат по учебнику</small></a>
         <a class="act" href="#mat"><span class="ai">📚</span><b>Материалы</b><small>учебники, сборники и видеолекции</small></a>
         <a class="act" href="#rating"><span class="ai">🏅</span><b>Рейтинг группы</b><small>${place ? `ты на ${place}-м месте` : 'кто сколько решил'}</small></a>
       </div>`}`;
@@ -2074,7 +2074,7 @@ function chapterDialog(id) {
     ${sizes.map(x => `<button class="btn sec" data-k="${x}">${x} случайных</button>`).join('')}
     <button class="btn ghost" data-k="mist">Перерешать мои ошибки в этой главе</button><a class="btn ghost" href="#journal?ch=${id}&st=all" data-k="jr">Журнал ошибок этой главы</a></div>
     <div id="cnb"></div><div id="cmat"></div><h3 style="margin:20px 0 6px">Мои результаты по темам</h3><div id="tp">${loading()}</div>`, (d, close) => {
-    nbLoad().then(s => { const el = $('#cnb', d); if (el && s.has(id)) { el.innerHTML = `<a class="btn sec full nbgo" href="#nbk?ch=${id}" style="margin-top:12px">🧠 Ноутбук AI по этой главе<small>видеоурок · подкаст · карта понятий · отчёты · чат по тексту</small></a>`; $('a', el).onclick = () => close(); } });
+    nbLoad().then(s => { const el = $('#cnb', d); if (el && s.has(id)) { el.innerHTML = `<a class="btn sec full nbgo" href="#nbk?ch=${id}" style="margin-top:12px">🧠 NotebookLM по этой главе<small>видеоурок · подкаст · карта понятий · отчёты · чат по тексту</small></a>`; $('a', el).onclick = () => close(); } });
     chapterMaterials($('#cmat', d), id);
     soft(sb.rpc('my_topic_stats', { p_chapter: id }), null).then(rows => { const el = $('#tp', d); if (el) el.innerHTML = topicList(rows, false); });
     $$('[data-k]', d).forEach(b => b.onclick = () => {
@@ -2087,7 +2087,7 @@ function chapterDialog(id) {
   });
 }
 
-// ================== Ноутбук AI (как NotebookLM) ==================
+// ================== NotebookLM ==================
 // Источники — параграфы учебников (до 5 сразу), чат с цитатами [1], студия: аудио- и видеопересказ, карта понятий, отчёты,
 // карточки, тест, конспект; заметки ученика. Текст учебника лежит в chapter_texts и ученикам не отдаётся — его читает функция «ai».
 // Результаты по одному параграфу кэшируются в chapter_notes (общие для всех), по нескольким — в localStorage.
@@ -2195,7 +2195,7 @@ async function nbkView(params) {
     await Promise.all([nbLoad(), aiLoadUsage()]);
     const avail = allChapters.filter(c => nbSet.has(c.id) && (c.kind || 'chapter') === 'chapter');
     const crsList = COURSE_KEYS.filter(k => avail.some(c => courseOf(c) === k));
-    if (!avail.length) { view.innerHTML = `<h1>Ноутбук AI</h1><div class="empty">Пока нет учебников-источников. Скоро появятся.</div>`; return; }
+    if (!avail.length) { view.innerHTML = `<h1>NotebookLM</h1><div class="empty">Пока нет учебников-источников. Скоро появятся.</div>`; return; }
     const ch0 = Number(params.get('ch')), has = id => avail.some(c => c.id === id);
     let sel = ch0 && has(ch0) ? [ch0] : (store.get('tb_nbk_sel') || []).filter(has);
     let crs = sel.length ? courseOf(avail.find(c => c.id === sel[0])) : crsList.includes(course) ? course : crsList[0];
@@ -2207,7 +2207,7 @@ async function nbkView(params) {
     const chOf = id => avail.find(c => c.id === id);
     const srcName = id => `§${chNo(id)} ${chOf(id)?.title || ''}`;
     const srcLabel = a => a.length === 1 ? srcName(a[0]) : `${a.length} ${plural(a.length, 'источник', 'источника', 'источников')}`;
-    view.innerHTML = `<div class="nbkhead"><h1>Ноутбук AI</h1><p class="small muted">Выбери параграфы учебника — и спрашивай по ним, слушай пересказ, смотри видеоурок, карту понятий и отчёты. <span data-ai-left></span></p></div>
+    view.innerHTML = `<div class="nbkhead"><h1>NotebookLM</h1><p class="small muted">Выбери параграфы учебника — и спрашивай по ним, слушай пересказ, смотри видеоурок, карту понятий и отчёты. <span data-ai-left></span></p></div>
       <div class="seg nbkm" role="tablist">${[['src', '📚 Источники'], ['chat', '💬 Чат'], ['studio', '✨ Студия']].map(([k, t]) => `<button role="tab" data-pane="${k}">${t}</button>`).join('')}</div>
       <div class="nbk" id="nbk"><section class="nbkp" data-p="src"><div class="nbkt">Источники <span class="small muted" id="nbkn"></span></div><div id="nbks"></div></section>
         <section class="nbkp nbkmid" data-p="chat" id="nbkc"></section>
@@ -2377,13 +2377,13 @@ async function nbkView(params) {
       $('#fcx', box).onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip = !flip; show(); } else if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); };
       $('#fcp', box).onclick = () => go(-1); $('#fcf', box).onclick = () => go(1);
       $('#fcs', box).onclick = () => { shuffle(order); i = 0; flip = false; show(); };
-      $('#fcl', box).onclick = () => studyView(dk.map(d => d.id), a.length === 1 ? dk[0].title : `Ноутбук: ${srcLabel(a)}`);
+      $('#fcl', box).onclick = () => studyView(dk.map(d => d.id), a.length === 1 ? dk[0].title : `NotebookLM: ${srcLabel(a)}`);
       show();
     }
     function nbkQuiz(box, a) {
       const n = a.reduce((x, id) => x + Number(cstats[id]?.with_answers || 0), 0);
       if (!n) { box.innerHTML = `<div class="empty">В этих главах пока нет вопросов с ответами.</div>`; return; }
-      const title = a.length === 1 ? chTitle(a[0]) : `Ноутбук: ${srcLabel(a)}`;
+      const title = a.length === 1 ? chTitle(a[0]) : `NotebookLM: ${srcLabel(a)}`;
       box.innerHTML = `<div class="card"><p style="margin-top:0">Вопросов с ответами: ${n}. Результат идёт в статистику и журнал ошибок.</p><div class="opts">
         <button class="btn" data-k="full">Все вопросы — ${n}</button>${n > 10 ? `<button class="btn sec" data-k="10">10 случайных</button>` : ''}${n > 25 ? `<button class="btn sec" data-k="25">25 случайных</button>` : ''}
         <button class="btn ghost" data-k="mist">Перерешать мои ошибки</button></div></div>`;
