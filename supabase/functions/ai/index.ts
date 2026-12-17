@@ -267,6 +267,101 @@ async function levels(c: Ctx, b: { chapter_id: number }) {
   return { done, left: count ?? 0 };
 }
 
+// ---------- Блокнот главы (как NotebookLM): конспект, карта понятий, вопросы к тексту, подкаст ----------
+// Источник — текст параграфа учебника из таблицы chapter_texts (ученикам сам текст не отдаётся).
+const NB = `Ты — учитель биологии и тренер школьников 7 класса, которые готовятся к олимпиадам.
+Работаешь ТОЛЬКО по тексту параграфа школьного учебника, который тебе дан. Текст извлечён из PDF: в нём бывают разорванные слова,
+подписи к рисункам и вопросы к параграфу — восстанавливай смысл, но не добавляй фактов, которых в тексте нет.
+Пиши по-русски, просто, научно точно. Ключевые термины выделяй **жирным**. Без заголовков с #, без таблиц.`;
+type MapNode = { t: string; c?: MapNode[] };
+function cleanMap(n: unknown, depth = 0): MapNode | null {
+  const o = n as { t?: unknown; text?: unknown; c?: unknown; children?: unknown };
+  const t = String(o?.t ?? o?.text ?? '').trim().slice(0, 90);
+  if (!t) return null;
+  const kids = Array.isArray(o.c) ? o.c : Array.isArray(o.children) ? o.children : [];
+  const c = depth >= 3 ? [] : kids.slice(0, 8).map(k => cleanMap(k, depth + 1)).filter(Boolean) as MapNode[];
+  return c.length ? { t, c } : { t };
+}
+async function chapterSrc(c: Ctx, id: number) {
+  const [{ data: ch }, { data: tx }] = await Promise.all([
+    c.admin.from('chapters').select('id,title,draft,course').eq('id', id).maybeSingle(),
+    c.admin.from('chapter_texts').select('body').eq('chapter_id', id).maybeSingle(),
+  ]);
+  if (!ch) throw new AiError('Глава не найдена', 404);
+  if (ch.draft && !c.isAdmin) throw new AiError('Эта глава ещё не опубликована', 403);
+  if (!tx?.body) throw new AiError('Для этой главы пока нет текста учебника', 404);
+  return { title: ch.title as string, body: String(tx.body).slice(0, 30000) };
+}
+const srcBlock = (s: { title: string; body: string }) => `Параграф «${s.title}». Текст учебника:\n<<<\n${s.body}\n>>>`;
+
+async function notes(c: Ctx, b: { chapter_id: number; fresh?: boolean }) {
+  const id = Number(b.chapter_id);
+  const { data: hit } = await c.admin.from('chapter_notes').select('summary,mindmap').eq('chapter_id', id).maybeSingle();
+  if (hit?.summary && hit?.mindmap && !(b.fresh && c.isAdmin)) return { summary: hit.summary, mindmap: hit.mindmap, cached: true };
+  const src = await chapterSrc(c, id);
+  const { res, left } = await withCharge(c, async () => {
+    const r = await gemini(NB, [{ role: 'user', parts: [{ text: `${srcBlock(src)}
+
+Сделай по этому параграфу два материала и верни JSON-объект {"summary": "…", "mindmap": {…}}.
+
+1) summary — конспект параграфа (300–450 слов), строки разделяй \\n:
+- первая строка: «**Главное:** …» — суть параграфа в 1–2 предложениях;
+- затем 3–5 смысловых блоков: строка-подзаголовок целиком **жирным**, под ней пункты «- » с фактами, числами и примерами из текста;
+- затем строка «**Термины:**» и 6–10 пунктов «- **термин** — определение»;
+- в конце строка «**Проверь себя:**» и 3 пункта «- вопрос?» (без ответов).
+
+2) mindmap — карта понятий: {"t": "тема параграфа", "c": [ветви]}; 3–6 ветвей, у каждой 2–5 узлов, где нужно — третий уровень.
+Каждый узел {"t": "1–6 слов", "c": [...]} (у листьев без "c"). Только понятия из текста.` }] }], { json: true, temperature: 0.3 });
+    const j = parseJson<{ summary?: string; mindmap?: unknown }>(r.text);
+    const summary = String(j.summary || '').trim().slice(0, 8000), mindmap = cleanMap(j.mindmap);
+    if (summary.length < 200 || !mindmap?.c?.length) throw new AiError('Gemini вернул конспект в неверном виде. Попробуй ещё раз.', 502);
+    return { summary, mindmap, model: r.model };
+  });
+  await c.admin.from('chapter_notes').upsert({ chapter_id: id, summary: res.summary, mindmap: res.mindmap, model: res.model, created_at: new Date().toISOString() });
+  return { summary: res.summary, mindmap: res.mindmap, left };
+}
+
+async function ask(c: Ctx, b: { chapter_id: number; messages: { role: string; text: string }[] }) {
+  const src = await chapterSrc(c, Number(b.chapter_id));
+  const msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-10)
+    .map(m => ({ role: (m.role === 'model' ? 'model' : 'user') as 'user' | 'model', parts: [{ text: String(m.text || '').slice(0, 1500) }] }))
+    .filter(m => m.parts[0].text.trim());
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new AiError('Пустой вопрос', 400);
+  while (msgs[0].role !== 'user') msgs.shift();
+  const sys = `${NB}
+Это чат «Вопросы к параграфу». ${srcBlock(src)}
+Правила: отвечай, опираясь на этот текст, и где уместно приводи короткую цитату «…» из него.
+Если в тексте ответа нет — начни с «В параграфе об этом не сказано», потом можешь кратко ответить из общих знаний, пометив «(не из учебника)».
+На вопросы не по биологии вежливо откажи одной фразой. Обычно до 180 слов.`;
+  const { res, left } = await withCharge(c, () => gemini(sys, msgs, { temperature: 0.4 }));
+  return { text: res.text, left };
+}
+
+type Line = { s: string; t: string };
+async function podcast(c: Ctx, b: { chapter_id: number; fresh?: boolean }) {
+  const id = Number(b.chapter_id);
+  const { data: hit } = await c.admin.from('chapter_notes').select('podcast').eq('chapter_id', id).maybeSingle();
+  if (hit?.podcast && !(b.fresh && c.isAdmin)) return { lines: hit.podcast, cached: true };
+  const src = await chapterSrc(c, id);
+  const { res, left } = await withCharge(c, async () => {
+    const r = await gemini(NB, [{ role: 'user', parts: [{ text: `${srcBlock(src)}
+
+Напиши сценарий короткого аудиоподкаста (4–6 минут, 550–800 слов) по этому параграфу: живой разговор двух ведущих.
+Алия — любопытная ученица, задаёт вопросы и подводит итоги; Тимур — знает тему и объясняет на примерах из текста.
+Начните с интересного факта, пройдите все главные идеи параграфа, в конце — 3 вещи, которые надо запомнить.
+Пиши для чтения вслух: короткие предложения, без скобок, списков, сокращений и спецсимволов; числа словами там, где так проще читать.
+Ответ — JSON-массив реплик [{"s": "Алия" | "Тимур", "t": "реплика"}].` }] }], { json: true, temperature: 0.7 });
+    const raw = parseJson<Line[] | { lines?: Line[] }>(r.text);
+    const arr = Array.isArray(raw) ? raw : Array.isArray(raw?.lines) ? raw.lines : [];
+    const lines = arr.filter(x => x && typeof x.t === 'string' && x.t.trim())
+      .map(x => ({ s: x.s === 'Тимур' ? 'Тимур' : 'Алия', t: x.t.replace(/[*#_`]/g, '').trim().slice(0, 1200) })).slice(0, 60);
+    if (lines.length < 6) throw new AiError('Gemini вернул сценарий в неверном виде. Попробуй ещё раз.', 502);
+    return { lines, model: r.model };
+  });
+  await c.admin.from('chapter_notes').upsert({ chapter_id: id, podcast: res.lines }, { onConflict: 'chapter_id' });
+  return { lines: res.lines, left };
+}
+
 // ---------- вход ----------
 export async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -284,7 +379,7 @@ export async function handle(req: Request): Promise<Response> {
     const b = await req.json().catch(() => ({}));
     // ping: проверка, что функция развёрнута и ключ добавлен (лимит не тратит)
     const ping = async () => ({ ok: true, key: !!env('GEMINI_API_KEY'), limit: LIMIT, admin: c.isAdmin });
-    const act: Record<string, (c: Ctx, b: any) => Promise<unknown>> = { explain, hint, similar, chat, advice, levels, ping };
+    const act: Record<string, (c: Ctx, b: any) => Promise<unknown>> = { explain, hint, similar, chat, advice, levels, ping, notes, ask, podcast };
     if (!act[b.action]) return out({ error: 'Неизвестное действие' }, 400);
     return out(await act[b.action](c, b));
   } catch (e) {
