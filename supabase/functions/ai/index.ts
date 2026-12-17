@@ -267,99 +267,198 @@ async function levels(c: Ctx, b: { chapter_id: number }) {
   return { done, left: count ?? 0 };
 }
 
-// ---------- Блокнот главы (как NotebookLM): конспект, карта понятий, вопросы к тексту, подкаст ----------
+// ---------- Ноутбук AI (как NotebookLM): источники — параграфы учебника, чат с цитатами, студия ----------
 // Источник — текст параграфа учебника из таблицы chapter_texts (ученикам сам текст не отдаётся).
-const NB = `Ты — учитель биологии и тренер школьников 7 класса, которые готовятся к олимпиадам.
-Работаешь ТОЛЬКО по тексту параграфа школьного учебника, который тебе дан. Текст извлечён из PDF: в нём бывают разорванные слова,
+// Можно выбрать до 5 параграфов сразу. Результаты по одному параграфу кэшируются в chapter_notes (общие для всех);
+// по нескольким параграфам — не кэшируются на сервере (браузер хранит их у себя).
+const NB = `Ты — учитель биологии и тренер школьников 7–8 класса, которые готовятся к олимпиадам.
+Работаешь ТОЛЬКО по тексту параграфов школьного учебника, которые тебе даны. Текст извлечён из PDF: в нём бывают разорванные слова,
 подписи к рисункам и вопросы к параграфу — восстанавливай смысл, но не добавляй фактов, которых в тексте нет.
 Пиши по-русски, просто, научно точно. Ключевые термины выделяй **жирным**. Без заголовков с #, без таблиц.`;
+const MAXSRC = 5;
 type MapNode = { t: string; c?: MapNode[] };
 function cleanMap(n: unknown, depth = 0): MapNode | null {
   const o = n as { t?: unknown; text?: unknown; c?: unknown; children?: unknown };
   const t = String(o?.t ?? o?.text ?? '').trim().slice(0, 90);
   if (!t) return null;
   const kids = Array.isArray(o.c) ? o.c : Array.isArray(o.children) ? o.children : [];
-  const c = depth >= 3 ? [] : kids.slice(0, 8).map(k => cleanMap(k, depth + 1)).filter(Boolean) as MapNode[];
+  const c = depth >= 4 ? [] : kids.slice(0, 8).map(k => cleanMap(k, depth + 1)).filter(Boolean) as MapNode[];
   return c.length ? { t, c } : { t };
 }
-async function chapterSrc(c: Ctx, id: number) {
-  const [{ data: ch }, { data: tx }] = await Promise.all([
-    c.admin.from('chapters').select('id,title,draft,course').eq('id', id).maybeSingle(),
-    c.admin.from('chapter_texts').select('body').eq('chapter_id', id).maybeSingle(),
-  ]);
-  if (!ch) throw new AiError('Глава не найдена', 404);
-  if (ch.draft && !c.isAdmin) throw new AiError('Эта глава ещё не опубликована', 403);
-  if (!tx?.body) throw new AiError('Для этой главы пока нет текста учебника', 404);
-  return { title: ch.title as string, body: String(tx.body).slice(0, 30000) };
+type Src = { id: number; title: string; body: string };
+function srcIds(b: { chapter_id?: unknown; chapter_ids?: unknown }): number[] {
+  const raw = Array.isArray(b.chapter_ids) ? b.chapter_ids : [b.chapter_id];
+  const ids = [...new Set(raw.map(Number).filter(x => Number.isInteger(x) && x > 0))];
+  if (!ids.length) throw new AiError('Выбери хотя бы один источник', 400);
+  if (ids.length > MAXSRC) throw new AiError(`Можно выбрать не больше ${MAXSRC} источников`, 400);
+  return ids;
 }
-const srcBlock = (s: { title: string; body: string }) => `Параграф «${s.title}». Текст учебника:\n<<<\n${s.body}\n>>>`;
+async function sources(c: Ctx, ids: number[]): Promise<Src[]> {
+  const [{ data: chs, error: e1 }, { data: txs, error: e2 }] = await Promise.all([
+    c.admin.from('chapters').select('id,title,draft').in('id', ids),
+    c.admin.from('chapter_texts').select('chapter_id,body').in('chapter_id', ids),
+  ]);
+  if (e1 || e2) throw e1 || e2;
+  const per = Math.min(30000, Math.floor(100000 / ids.length));
+  return ids.map(id => {
+    const ch = (chs || []).find((x: { id: number }) => x.id === id), tx = (txs || []).find((x: { chapter_id: number }) => x.chapter_id === id);
+    if (!ch) throw new AiError('Глава не найдена', 404);
+    if (ch.draft && !c.isAdmin) throw new AiError('Эта глава ещё не опубликована', 403);
+    if (!tx?.body) throw new AiError(`Для главы «${ch.title}» пока нет текста учебника`, 404);
+    return { id, title: ch.title as string, body: String(tx.body).slice(0, per) };
+  });
+}
+const srcBlock = (ss: Src[]) => ss.map((s, i) => `Источник [${i + 1}] — параграф «${s.title}». Текст учебника:\n<<<\n${s.body}\n>>>`).join('\n\n');
+const topicOf = (ss: Src[]) => ss.length === 1 ? `этому параграфу` : `этим ${ss.length} параграфам (разбери их все и покажи, как они связаны)`;
+// кэш одного параграфа
+async function noteRow(c: Ctx, ids: number[]) {
+  if (ids.length !== 1) return null;
+  const { data } = await c.admin.from('chapter_notes').select('summary,mindmap,podcast,video,reports').eq('chapter_id', ids[0]).maybeSingle();
+  return data as { summary?: string; mindmap?: MapNode; podcast?: unknown; video?: unknown; reports?: Record<string, unknown> } | null;
+}
+async function saveNote(c: Ctx, ids: number[], patch: Record<string, unknown>) {
+  if (ids.length !== 1) return;
+  await c.admin.from('chapter_notes').upsert({ chapter_id: ids[0], ...patch }, { onConflict: 'chapter_id' });
+}
+async function saveReport(c: Ctx, ids: number[], key: string, val: unknown) {
+  if (ids.length !== 1) return;
+  const row = await noteRow(c, ids);
+  await saveNote(c, ids, { reports: { ...(row?.reports || {}), [key]: val } });
+}
+const fresh = (c: Ctx, b: { fresh?: boolean }) => !!(b.fresh && c.isAdmin);
 
-async function notes(c: Ctx, b: { chapter_id: number; fresh?: boolean }) {
-  const id = Number(b.chapter_id);
-  const { data: hit } = await c.admin.from('chapter_notes').select('summary,mindmap').eq('chapter_id', id).maybeSingle();
-  if (hit?.summary && hit?.mindmap && !(b.fresh && c.isAdmin)) return { summary: hit.summary, mindmap: hit.mindmap, cached: true };
-  const src = await chapterSrc(c, id);
+async function notes(c: Ctx, b: { chapter_id?: number; chapter_ids?: number[]; fresh?: boolean }) {
+  const ids = srcIds(b), hit = await noteRow(c, ids);
+  if (hit?.summary && hit?.mindmap && !fresh(c, b)) return { summary: hit.summary, mindmap: hit.mindmap, cached: true };
+  const ss = await sources(c, ids);
   const { res, left } = await withCharge(c, async () => {
-    const r = await gemini(NB, [{ role: 'user', parts: [{ text: `${srcBlock(src)}
+    const r = await gemini(NB, [{ role: 'user', parts: [{ text: `${srcBlock(ss)}
 
-Сделай по этому параграфу два материала и верни JSON-объект {"summary": "…", "mindmap": {…}}.
+Сделай по ${topicOf(ss)} два материала и верни JSON-объект {"summary": "…", "mindmap": {…}}.
 
-1) summary — конспект параграфа (300–450 слов), строки разделяй \\n:
-- первая строка: «**Главное:** …» — суть параграфа в 1–2 предложениях;
-- затем 3–5 смысловых блоков: строка-подзаголовок целиком **жирным**, под ней пункты «- » с фактами, числами и примерами из текста;
+1) summary — конспект (${ss.length === 1 ? '300–450' : '450–700'} слов), строки разделяй \\n:
+- первая строка: «**Главное:** …» — суть в 1–2 предложениях;
+- затем 3–6 смысловых блоков: строка-подзаголовок целиком **жирным**, под ней пункты «- » с фактами, числами и примерами из текста;
 - затем строка «**Термины:**» и 6–10 пунктов «- **термин** — определение»;
 - в конце строка «**Проверь себя:**» и 3 пункта «- вопрос?» (без ответов).
 
-2) mindmap — карта понятий: {"t": "тема параграфа", "c": [ветви]}; 3–6 ветвей, у каждой 2–5 узлов, где нужно — третий уровень.
+2) mindmap — карта понятий: {"t": "общая тема", "c": [ветви]}; 4–7 ветвей, у каждой 2–5 узлов, у важных узлов — третий и четвёртый уровень.
 Каждый узел {"t": "1–6 слов", "c": [...]} (у листьев без "c"). Только понятия из текста.` }] }], { json: true, temperature: 0.3 });
     const j = parseJson<{ summary?: string; mindmap?: unknown }>(r.text);
-    const summary = String(j.summary || '').trim().slice(0, 8000), mindmap = cleanMap(j.mindmap);
+    const summary = String(j.summary || '').trim().slice(0, 12000), mindmap = cleanMap(j.mindmap);
     if (summary.length < 200 || !mindmap?.c?.length) throw new AiError('Gemini вернул конспект в неверном виде. Попробуй ещё раз.', 502);
     return { summary, mindmap, model: r.model };
   });
-  await c.admin.from('chapter_notes').upsert({ chapter_id: id, summary: res.summary, mindmap: res.mindmap, model: res.model, created_at: new Date().toISOString() });
+  await saveNote(c, ids, { summary: res.summary, mindmap: res.mindmap, model: res.model, created_at: new Date().toISOString() });
   return { summary: res.summary, mindmap: res.mindmap, left };
 }
 
-async function ask(c: Ctx, b: { chapter_id: number; messages: { role: string; text: string }[] }) {
-  const src = await chapterSrc(c, Number(b.chapter_id));
+async function ask(c: Ctx, b: { chapter_id?: number; chapter_ids?: number[]; messages: { role: string; text: string }[] }) {
+  const ss = await sources(c, srcIds(b));
   const msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-10)
     .map(m => ({ role: (m.role === 'model' ? 'model' : 'user') as 'user' | 'model', parts: [{ text: String(m.text || '').slice(0, 1500) }] }))
     .filter(m => m.parts[0].text.trim());
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new AiError('Пустой вопрос', 400);
   while (msgs[0].role !== 'user') msgs.shift();
   const sys = `${NB}
-Это чат «Вопросы к параграфу». ${srcBlock(src)}
-Правила: отвечай, опираясь на этот текст, и где уместно приводи короткую цитату «…» из него.
-Если в тексте ответа нет — начни с «В параграфе об этом не сказано», потом можешь кратко ответить из общих знаний, пометив «(не из учебника)».
-На вопросы не по биологии вежливо откажи одной фразой. Обычно до 180 слов.`;
+Это чат с источниками (как NotebookLM). Источники:
+${srcBlock(ss)}
+Правила: отвечай, опираясь на эти тексты. После каждого утверждения из текста ставь ссылку на источник в квадратных скобках: [1], [2] — номер источника.
+Где уместно, приводи короткую цитату «…».
+Если в источниках ответа нет — начни с «В источниках об этом не сказано», потом можешь кратко ответить из общих знаний, пометив «(не из учебника)».
+На вопросы не по биологии вежливо откажи одной фразой. Обычно до 200 слов.`;
   const { res, left } = await withCharge(c, () => gemini(sys, msgs, { temperature: 0.4 }));
   return { text: res.text, left };
 }
 
 type Line = { s: string; t: string };
-async function podcast(c: Ctx, b: { chapter_id: number; fresh?: boolean }) {
-  const id = Number(b.chapter_id);
-  const { data: hit } = await c.admin.from('chapter_notes').select('podcast').eq('chapter_id', id).maybeSingle();
-  if (hit?.podcast && !(b.fresh && c.isAdmin)) return { lines: hit.podcast, cached: true };
-  const src = await chapterSrc(c, id);
-  const { res, left } = await withCharge(c, async () => {
-    const r = await gemini(NB, [{ role: 'user', parts: [{ text: `${srcBlock(src)}
-
-Напиши сценарий короткого аудиоподкаста (4–6 минут, 550–800 слов) по этому параграфу: живой разговор двух ведущих.
+const POD: Record<string, string> = {
+  deep: `Напиши сценарий аудиопересказа «Подробно» (5–7 минут, 650–900 слов): живой разговор двух ведущих.
 Алия — любопытная ученица, задаёт вопросы и подводит итоги; Тимур — знает тему и объясняет на примерах из текста.
-Начните с интересного факта, пройдите все главные идеи параграфа, в конце — 3 вещи, которые надо запомнить.
+Начните с интересного факта, пройдите все главные идеи, в конце — 3 вещи, которые надо запомнить.`,
+  brief: `Напиши сценарий аудиопересказа «Кратко» (около 2 минут, 250–350 слов): Алия и Тимур быстро проходят только самое главное.
+Тимур объясняет, Алия задаёт короткие вопросы. В конце — одна фраза-итог.`,
+  debate: `Напиши сценарий аудиопересказа «Дебаты» (4–5 минут, 500–700 слов): Алия и Тимур спорят по спорным или трудным местам темы
+(что важнее, что с чем путают, почему так, а не иначе). Каждый приводит доводы из текста; спор вежливый, в конце они сходятся в выводе.`,
+  critique: `Напиши сценарий аудиопересказа «Разбор ошибок» (4–5 минут, 500–700 слов): Тимур — строгий тренер олимпиады,
+Алия пересказывает тему и иногда ошибается так, как часто ошибаются школьники; Тимур поправляет её по тексту и объясняет, почему это ошибка.`,
+};
+async function podcast(c: Ctx, b: { chapter_id?: number; chapter_ids?: number[]; fresh?: boolean; format?: string }) {
+  const ids = srcIds(b), fmt = POD[b.format || ''] ? String(b.format) : 'deep', hit = await noteRow(c, ids);
+  const cachedLines = fmt === 'deep' ? hit?.podcast : hit?.reports?.['pod_' + fmt];
+  if (cachedLines && !fresh(c, b)) return { lines: cachedLines, cached: true };
+  const ss = await sources(c, ids);
+  const { res, left } = await withCharge(c, async () => {
+    const r = await gemini(NB, [{ role: 'user', parts: [{ text: `${srcBlock(ss)}
+
+${POD[fmt]}
+Тема — материал по ${topicOf(ss)}.
 Пиши для чтения вслух: короткие предложения, без скобок, списков, сокращений и спецсимволов; числа словами там, где так проще читать.
 Ответ — JSON-массив реплик [{"s": "Алия" | "Тимур", "t": "реплика"}].` }] }], { json: true, temperature: 0.7 });
     const raw = parseJson<Line[] | { lines?: Line[] }>(r.text);
     const arr = Array.isArray(raw) ? raw : Array.isArray(raw?.lines) ? raw.lines : [];
     const lines = arr.filter(x => x && typeof x.t === 'string' && x.t.trim())
-      .map(x => ({ s: x.s === 'Тимур' ? 'Тимур' : 'Алия', t: x.t.replace(/[*#_`]/g, '').trim().slice(0, 1200) })).slice(0, 60);
-    if (lines.length < 6) throw new AiError('Gemini вернул сценарий в неверном виде. Попробуй ещё раз.', 502);
+      .map(x => ({ s: x.s === 'Тимур' ? 'Тимур' : 'Алия', t: x.t.replace(/[*#_`]/g, '').trim().slice(0, 1200) })).slice(0, 70);
+    if (lines.length < 4) throw new AiError('Gemini вернул сценарий в неверном виде. Попробуй ещё раз.', 502);
     return { lines, model: r.model };
   });
-  await c.admin.from('chapter_notes').upsert({ chapter_id: id, podcast: res.lines }, { onConflict: 'chapter_id' });
+  if (fmt === 'deep') await saveNote(c, ids, { podcast: res.lines }); else await saveReport(c, ids, 'pod_' + fmt, res.lines);
   return { lines: res.lines, left };
+}
+
+// Видеопересказ: слайды с закадровым текстом (браузер показывает слайды и читает текст вслух)
+type Slide = { title: string; points: string[]; emoji: string; say: string };
+async function video(c: Ctx, b: { chapter_id?: number; chapter_ids?: number[]; fresh?: boolean }) {
+  const ids = srcIds(b), hit = await noteRow(c, ids);
+  if (hit?.video && !fresh(c, b)) return { ...(hit.video as object), cached: true };
+  const ss = await sources(c, ids);
+  const { res, left } = await withCharge(c, async () => {
+    const r = await gemini(NB, [{ role: 'user', parts: [{ text: `${srcBlock(ss)}
+
+Сделай видеопересказ — короткий видеоурок из слайдов по ${topicOf(ss)}, на 3–5 минут.
+Верни JSON {"title": "название урока", "slides": [ ... ]}, 7–10 слайдов. Каждый слайд:
+{"title": "заголовок слайда, до 6 слов", "emoji": "один эмодзи по смыслу", "points": ["2–4 коротких тезиса на экране, до 9 слов каждый"], "say": "закадровый текст диктора, 45–90 слов"}.
+Первый слайд — вступление (зачем это знать, интересный факт), последний — «Главное» с итогами.
+Закадровый текст — для чтения вслух: живо, просто, без скобок, сокращений и спецсимволов; он раскрывает тезисы слайда по порядку.` }] }], { json: true, temperature: 0.5 });
+    const j = parseJson<{ title?: string; slides?: Slide[] }>(r.text);
+    const slides = (Array.isArray(j.slides) ? j.slides : []).filter(s => s && s.title && s.say).slice(0, 12).map(s => ({
+      title: String(s.title).replace(/[*#_`]/g, '').slice(0, 80),
+      emoji: String(s.emoji || '📘').slice(0, 8),
+      points: (Array.isArray(s.points) ? s.points : []).map(p => String(p).replace(/[*#_`]/g, '').slice(0, 120)).filter(Boolean).slice(0, 5),
+      say: String(s.say).replace(/[*#_`]/g, '').trim().slice(0, 1500),
+    }));
+    if (slides.length < 4) throw new AiError('Gemini вернул видеопересказ в неверном виде. Попробуй ещё раз.', 502);
+    return { title: String(j.title || ss[0].title).slice(0, 120), slides, model: r.model };
+  });
+  const v = { title: res.title, slides: res.slides };
+  await saveNote(c, ids, { video: v });
+  return { ...v, left };
+}
+
+// Отчёты: брифинг, учебное пособие, вопросы и ответы, словарь, свой отчёт
+const REPORT: Record<string, string> = {
+  brief: `Брифинг: сводка для быстрого повторения. Строки: «**Суть:** …» (2–3 предложения); затем 4–6 блоков «**Ключевая идея N: …**» с 2–4 пунктами «- » фактов и чисел; в конце «**Выводы:**» — 3 пункта.`,
+  guide: `Учебное пособие: «**Вопросы с короткими ответами:**» — 10 пронумерованных вопросов «1. вопрос» и сразу строка «- Ответ: …» (1–2 предложения);
+затем «**Вопросы для размышления:**» — 4 вопроса без ответов, которые требуют связать факты; затем «**Словарь:**» — 8–12 пунктов «- **термин** — определение».`,
+  faq: `Вопросы и ответы (FAQ): 10–14 вопросов, которые задал бы любознательный ученик. Каждый вопрос — отдельной строкой целиком **жирным**, ответ — следующим абзацем (2–4 предложения).`,
+  glossary: `Словарь терминов: все важные термины в алфавитном порядке (15–30). Каждый — пункт «- **термин** — определение простыми словами; пример из текста».`,
+  compare: `Сравнение и связи: найди в тексте понятия, процессы или группы организмов, которые стоит сравнивать. Для 3–6 пар дай блок «**А и Б**» и пункты «- сходство: …», «- различие: …», «- как не перепутать: …».`,
+  timeline: `Последовательности и процессы: выпиши все процессы, циклы и последовательные этапы из текста. Для каждого — строка-заголовок **жирным** и нумерованные шаги «1. …». Если в тексте есть история открытий — добавь их по порядку.`,
+};
+async function report(c: Ctx, b: { chapter_id?: number; chapter_ids?: number[]; fresh?: boolean; kind?: string; prompt?: string }) {
+  const ids = srcIds(b), kind = String(b.kind || ''), custom = kind === 'custom';
+  if (!custom && !REPORT[kind]) throw new AiError('Неизвестный вид отчёта', 400);
+  const prompt = String(b.prompt || '').trim().slice(0, 600);
+  if (custom && prompt.length < 5) throw new AiError('Опиши, какой отчёт нужен', 400);
+  if (!custom) { const hit = await noteRow(c, ids); const t = hit?.reports?.[kind]; if (typeof t === 'string' && !fresh(c, b)) return { text: t, cached: true }; }
+  const ss = await sources(c, ids);
+  const { res, left } = await withCharge(c, () => gemini(NB, [{ role: 'user', parts: [{ text: `${srcBlock(ss)}
+
+Сделай по ${topicOf(ss)} документ. ${custom ? `Что нужно ученику: «${prompt}». Если просьба не про биологию и не про эти тексты — вежливо откажи одной фразой.` : REPORT[kind]}
+Оформление: строки разделяй переводом строки; подзаголовки — строка целиком **жирным**; списки «- » или «1. ». Без #, без таблиц.` }] }], { temperature: 0.35 }));
+  const text = res.text.trim().slice(0, 16000);
+  if (!custom) await saveReport(c, ids, kind, text);
+  return { text, left };
 }
 
 // ---------- вход ----------
@@ -379,7 +478,7 @@ export async function handle(req: Request): Promise<Response> {
     const b = await req.json().catch(() => ({}));
     // ping: проверка, что функция развёрнута и ключ добавлен (лимит не тратит)
     const ping = async () => ({ ok: true, key: !!env('GEMINI_API_KEY'), limit: LIMIT, admin: c.isAdmin });
-    const act: Record<string, (c: Ctx, b: any) => Promise<unknown>> = { explain, hint, similar, chat, advice, levels, ping, notes, ask, podcast };
+    const act: Record<string, (c: Ctx, b: any) => Promise<unknown>> = { explain, hint, similar, chat, advice, levels, ping, notes, ask, podcast, video, report };
     if (!act[b.action]) return out({ error: 'Неизвестное действие' }, 400);
     return out(await act[b.action](c, b));
   } catch (e) {

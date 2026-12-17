@@ -635,6 +635,75 @@ a.btn{text-decoration:none}
 .myrep .tag{margin-left:4px}
 .orep{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;margin-bottom:14px;font:inherit;color:var(--ink);background:var(--sun);border-color:var(--sunb)}
 .orep .e{font-size:24px}.orep small{display:block;color:var(--mute)}.orep .ar{font-size:22px;color:var(--mute)}
+/* ===== Ноутбук AI ===== */
+.wrap.wide{max-width:1440px}
+.nbkhead h1{margin:0 0 4px}.nbkhead p{margin:0 0 12px}
+.nbkm{margin-bottom:12px;flex-wrap:nowrap}.nbkm button{padding:9px 4px;font-size:14.5px}
+.nbk{display:grid;gap:16px;align-items:start}
+.nbkp{min-width:0}
+.nbkt{font:600 15px Unbounded,'Golos Text',sans-serif;margin:2px 0 10px}
+@media(max-width:1099px){.nbk[data-pane=src] .nbkp:not([data-p=src]),.nbk[data-pane=chat] .nbkp:not([data-p=chat]),.nbk[data-pane=studio] .nbkp:not([data-p=studio]){display:none}}
+@media(min-width:1100px){.nbkm{display:none}.nbk{grid-template-columns:270px minmax(0,1fr) 290px}.nbkp[data-p=src],.nbkp[data-p=studio]{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto;padding-right:4px}}
+.nbkcrs{margin-bottom:8px}.nbkcrs .chip.on{background:var(--mint);border-color:var(--g);color:var(--ink)}
+#nbkq{margin-bottom:8px}
+.nbksl{display:grid;gap:4px}
+.nbksrc{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:12px;border:1.5px solid transparent;cursor:pointer;font-size:14px;line-height:1.3;margin:0;font-weight:400;color:var(--ink)}
+.nbksrc:hover{background:var(--soft)}.nbksrc.on{background:var(--mint);border-color:color-mix(in srgb,var(--g) 35%,transparent)}
+.nbksrc input{width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:var(--g)}
+.nbksrc .n{font-weight:700;color:var(--g);flex:none}.nbksrc .t{flex:1}.nbksrc .lnk{flex:none;opacity:.75}
+.nbkchat .chat{max-height:min(62vh,640px)}
+.nbkintro{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chip.sm{font-size:12.5px;padding:4px 9px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip.sm b{color:var(--g);margin-right:3px}
+.cite{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin:0 1px;border-radius:99px;border:0;background:color-mix(in srgb,var(--g) 18%,transparent);color:var(--g);font:700 11px 'Golos Text',sans-serif;vertical-align:2px;cursor:pointer}
+.msgact{display:flex;gap:12px;margin-top:6px;opacity:.8}
+.nbkoh{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}.nbkoh h2{margin:0;font-size:22px}.nbkoh .lnk{flex:none;margin-top:3px}
+.nbkact{gap:8px;margin-top:10px;flex-wrap:wrap}
+.nbkst{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nbkti{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink);font:inherit;min-height:96px}
+.nbkti:hover:not(:disabled){border-color:var(--g);box-shadow:0 2px 10px rgba(0,0,0,.06)}.nbkti:disabled{opacity:.5;cursor:default}
+.nbkti .e{font-size:22px;line-height:1;height:24px}.nbkti .e .spin{width:20px;height:20px;margin:0}.nbkti b{font-size:14.5px}.nbkti small{color:var(--mute);font-size:12px;line-height:1.3}
+.nbkti.busy{border-style:dashed;border-color:var(--g)}
+.rd{position:absolute;top:8px;right:8px;font:600 10.5px 'Golos Text',sans-serif;font-style:normal;color:var(--g);background:var(--mint);border-radius:99px;padding:2px 7px}
+.act .rd{position:static;margin-left:6px;vertical-align:2px}
+.nbkch{display:grid;gap:8px}.nbkch .act{text-align:left;width:100%}
+.nbknl{display:grid;gap:6px}.nbkn{text-align:left;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink);font:inherit}
+.nbkn b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nbkn small{color:var(--mute);font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* карта понятий */
+.mtbar{gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.mtw{overflow:auto;padding:16px 10px 20px;background:var(--card);border:1.5px solid var(--line);border-radius:16px}
+.mt,.mt ul{list-style:none;margin:0;padding:0}
+.mt ul{position:relative;padding-left:34px;display:flex;flex-direction:column;justify-content:center}
+.mt li{position:relative;display:flex;align-items:center;padding:4px 0}
+.mt ul>li::before{content:'';position:absolute;left:-17px;top:50%;width:17px;border-top:2px solid hsl(var(--h) 55% 50% / .55)}
+.mt ul>li::after{content:'';position:absolute;left:-17px;top:0;bottom:0;border-left:2px solid hsl(var(--h) 55% 50% / .55)}
+.mt ul>li:first-child::after{top:50%}.mt ul>li:last-child::after{bottom:50%}.mt ul>li:only-child::after{display:none}
+.mt ul::before{content:'';position:absolute;left:0;top:50%;width:17px;border-top:2px solid hsl(var(--h) 55% 50% / .55)}
+.mt li.shut>ul{display:none}
+.mnw{display:flex;align-items:center;gap:5px;flex:none}
+.mn{border:1.5px solid hsl(var(--h) 55% 50% / .45);background:hsl(var(--h) 70% 50% / .09);color:var(--ink);border-radius:10px;padding:6px 11px;font:500 14px 'Golos Text',sans-serif;cursor:pointer;max-width:230px;text-align:left;line-height:1.25;transition:box-shadow .15s}
+.mn:hover{box-shadow:0 0 0 3px hsl(var(--h) 70% 50% / .22)}
+.mn.d0{background:var(--g);color:var(--on-g);border-color:var(--g);font:600 15px Unbounded,'Golos Text',sans-serif;border-radius:999px;padding:10px 18px}
+.mn.d1{font-weight:600;background:hsl(var(--h) 70% 50% / .2);border-color:hsl(var(--h) 55% 45% / .7)}
+.mn.d3{font-size:13px;color:var(--mute)}
+.mtg{width:24px;height:24px;border-radius:50%;border:1.5px solid hsl(var(--h) 55% 50% / .6);background:var(--bg);font:700 13px/1 'Golos Text',sans-serif;cursor:pointer;color:hsl(var(--h) 50% 40%);flex:none;padding:0}
+/* видеопересказ */
+.vid{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:12px}
+.vid:fullscreen{display:flex;flex-direction:column;justify-content:center;padding:3vw;background:#0d100e}
+.vstage{--h:150;position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;cursor:pointer;color:#fff;background:radial-gradient(120% 140% at 85% 10%,hsl(calc(var(--h) + 40) 70% 45%),transparent 60%),linear-gradient(135deg,hsl(var(--h) 55% 24%),hsl(calc(var(--h) + 30) 50% 14%));transition:background .6s}
+.vsl{position:absolute;inset:0;display:flex;align-items:center;gap:4%;padding:5% 6% 12%;animation:vin .5s ease}
+@keyframes vin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ve{font-size:clamp(44px,11vw,120px);line-height:1;flex:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,.3))}
+.vtx{min-width:0}.vk{font-size:clamp(10px,1.6vw,14px);opacity:.75;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.vtx h3{margin:0 0 3%;font:600 clamp(17px,3.4vw,34px)/1.15 Unbounded,'Golos Text',sans-serif;color:#fff}
+.vtx ul{margin:0;padding:0;list-style:none;display:grid;gap:.5em;font-size:clamp(12px,2vw,19px);line-height:1.3}
+.vtx li{opacity:0;transform:translateX(-12px);transition:opacity .45s,transform .45s;padding-left:1.1em;position:relative}
+.vtx li::before{content:'';position:absolute;left:0;top:.45em;width:.5em;height:.5em;border-radius:50%;background:hsl(calc(var(--h) + 40) 80% 70%)}
+.vtx li.in{opacity:1;transform:none}
+.vsub{position:absolute;left:4%;right:4%;bottom:4%;text-align:center;font-size:clamp(11px,1.8vw,17px);line-height:1.35;background:rgba(0,0,0,.55);border-radius:8px;padding:.35em .7em;min-height:1em}
+.vsub:empty{display:none}
+.vbar{display:flex;gap:4px;margin:10px 0 8px}.vbar button{flex:1;height:6px;border:0;padding:0;border-radius:99px;background:var(--soft);overflow:hidden;cursor:pointer}.vbar b{display:block;height:100%;width:0;background:var(--g);transition:width .4s}
+.vctl{gap:6px;flex-wrap:wrap}.vctl .on{background:var(--mint)}
+.vid:fullscreen .vctl,.vid:fullscreen .vscript{color:#eee}
+.vscript{margin-top:10px}.vscript summary{cursor:pointer;color:var(--mute);font-size:14px}.vscript p{font-size:14.5px;line-height:1.5}
 /* ===== Блокнот главы ===== */
 .nbtabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.nbtabs::-webkit-scrollbar{display:none}.nbtabs button{flex:1 0 auto}
 .nbgo{display:flex;flex-direction:column;align-items:center;gap:2px}.nbgo small{font-weight:500;font-size:12.5px;opacity:.75}
@@ -1054,6 +1123,7 @@ const IC = {
   ai: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-5 8-5s6.5 1 8 5"/>',
   admin: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  nbk: '<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3"/><path d="M13.5 8.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M19 6.5l1.5-1.5"/>',
@@ -1061,13 +1131,13 @@ const IC = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
 };
 const ico = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const NAVT = { home: 'Обзор', tests: 'Тесты', timer: 'Таймер', journal: 'Ошибки', cards: 'Карточки', mat: 'Материалы', olymp: 'Олимпиады', rating: 'Рейтинг', ai: 'AI-помощник', profile: 'Профиль', admin: 'Админ' };
+const NAVT = { home: 'Обзор', tests: 'Тесты', timer: 'Таймер', journal: 'Ошибки', cards: 'Карточки', mat: 'Материалы', olymp: 'Олимпиады', rating: 'Рейтинг', ai: 'AI-помощник', nbk: 'Ноутбук AI', profile: 'Профиль', admin: 'Админ' };
 const PILL = ['home', 'journal', 'tests', 'ai'];
 const PILLT = { ai: 'AI' };
-const RAIL = [['home', 'tests', 'journal', 'cards', 'ai', 'timer'], ['olymp', 'rating', 'mat', 'profile']];
-const RAILT = { ai: 'AI' };
+const RAIL = [['home', 'tests', 'journal', 'cards', 'ai', 'nbk', 'timer'], ['olymp', 'rating', 'mat', 'profile']];
+const RAILT = { ai: 'AI', nbk: 'Ноутбук' };
 const railLink = (k, active) => `<a href="#${k}" class="${k === active ? 'on' : ''}" ${k === active ? 'aria-current="page"' : ''} title="${NAVT[k]}"><span class="pi">${ico(k)}${k === 'journal' ? jBadge() : nBadge(k)}</span><span>${RAILT[k] || NAVT[k]}</span></a>`;
-const MORE = ['timer', 'cards', 'mat', 'olymp', 'rating', 'profile'];
+const MORE = ['nbk', 'timer', 'cards', 'mat', 'olymp', 'rating', 'profile'];
 const curTheme = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 function toggleTheme() {
   const t = curTheme() === 'dark' ? 'light' : 'dark';
@@ -1253,6 +1323,7 @@ async function overviewView() {
       <div class="acts">
         <button class="act" id="exam"><span class="ai">⏱</span><b>Режим олимпиады</b><small>случайные вопросы на время, ответы в конце</small></button>
         <button class="act" id="bmk"><span class="ai">★</span><b>Закладки</b><small>${bookmarks.size ? `${bookmarks.size} ${plural(bookmarks.size, 'вопрос', 'вопроса', 'вопросов')}` : 'отмечай сложные вопросы звёздочкой'}</small></button>
+        <a class="act" href="#nbk"><span class="ai">🧠</span><b>Ноутбук AI</b><small>видеоурок, подкаст, карта понятий и чат по учебнику</small></a>
         <a class="act" href="#mat"><span class="ai">📚</span><b>Материалы</b><small>учебники, сборники и видеолекции</small></a>
         <a class="act" href="#rating"><span class="ai">🏅</span><b>Рейтинг группы</b><small>${place ? `ты на ${place}-м месте` : 'кто сколько решил'}</small></a>
       </div>`}`;
@@ -2003,7 +2074,7 @@ function chapterDialog(id) {
     ${sizes.map(x => `<button class="btn sec" data-k="${x}">${x} случайных</button>`).join('')}
     <button class="btn ghost" data-k="mist">Перерешать мои ошибки в этой главе</button><a class="btn ghost" href="#journal?ch=${id}&st=all" data-k="jr">Журнал ошибок этой главы</a></div>
     <div id="cnb"></div><div id="cmat"></div><h3 style="margin:20px 0 6px">Мои результаты по темам</h3><div id="tp">${loading()}</div>`, (d, close) => {
-    nbLoad().then(s => { const el = $('#cnb', d); if (el && s.has(id)) { el.innerHTML = `<a class="btn sec full nbgo" href="#nb?ch=${id}" style="margin-top:12px">📒 Блокнот главы<small>конспект · карта · подкаст · вопросы к тексту</small></a>`; $('a', el).onclick = () => close(); } });
+    nbLoad().then(s => { const el = $('#cnb', d); if (el && s.has(id)) { el.innerHTML = `<a class="btn sec full nbgo" href="#nbk?ch=${id}" style="margin-top:12px">🧠 Ноутбук AI по этой главе<small>видеоурок · подкаст · карта понятий · отчёты · чат по тексту</small></a>`; $('a', el).onclick = () => close(); } });
     chapterMaterials($('#cmat', d), id);
     soft(sb.rpc('my_topic_stats', { p_chapter: id }), null).then(rows => { const el = $('#tp', d); if (el) el.innerHTML = topicList(rows, false); });
     $$('[data-k]', d).forEach(b => b.onclick = () => {
@@ -2016,139 +2087,374 @@ function chapterDialog(id) {
   });
 }
 
-// ================== Блокнот главы (как NotebookLM) ==================
-// Конспект, карта понятий, карточки, тест, вопросы к параграфу и подкаст. Источник — текст учебника в chapter_texts;
-// AI (функция «ai») делает конспект, карту и сценарий подкаста один раз и кладёт в chapter_notes — дальше всем бесплатно.
+// ================== Ноутбук AI (как NotebookLM) ==================
+// Источники — параграфы учебников (до 5 сразу), чат с цитатами [1], студия: аудио- и видеопересказ, карта понятий, отчёты,
+// карточки, тест, конспект; заметки ученика. Текст учебника лежит в chapter_texts и ученикам не отдаётся — его читает функция «ai».
+// Результаты по одному параграфу кэшируются в chapter_notes (общие для всех), по нескольким — в localStorage.
 let nbSet = null;                               // главы, у которых есть текст учебника
-const nbChat = {};                              // история вопросов по главам — до перезагрузки страницы
+const nbChat = {};                              // история чата по набору источников — до перезагрузки страницы
 async function nbLoad() { if (!nbSet) nbSet = new Set(((await soft(sb.rpc('notebook_chapters'), [])) || []).map(Number)); return nbSet; }
-const NB_TABS = [['sum', '📝 Конспект'], ['map', '🧠 Карта'], ['fc', '🃏 Карточки'], ['test', '✅ Тест'], ['ask', '💬 Вопросы'], ['pod', '🎧 Подкаст']];
+const NBK_MAX = 5;
+const NBK_STUDIO = [['audio', '🎧', 'Аудиопересказ', 'разговор двух ведущих'], ['video', '🎬', 'Видеопересказ', 'урок из слайдов с диктором'],
+  ['map', '🧠', 'Карта понятий', 'интерактивная схема'], ['report', '📄', 'Отчёты', 'брифинг, пособие, FAQ…'],
+  ['cards', '🃏', 'Карточки', 'переворачивай и учи'], ['quiz', '✅', 'Тест', 'вопросы по главам'], ['sum', '📝', 'Конспект', 'главное и термины']];
+const NBK_POD = [['deep', 'Подробно', '5–7 минут, все главные идеи'], ['brief', 'Кратко', 'около 2 минут, только суть'],
+  ['debate', 'Дебаты', 'ведущие спорят о трудных местах'], ['critique', 'Разбор ошибок', 'типичные ошибки и как их не делать']];
+const NBK_REP = [['brief', 'Брифинг', 'суть, ключевые идеи, выводы'], ['guide', 'Учебное пособие', 'вопросы с ответами и словарь'],
+  ['faq', 'Вопросы и ответы', 'FAQ любознательного ученика'], ['glossary', 'Словарь терминов', 'все термины по алфавиту'],
+  ['compare', 'Сравнения', 'что с чем путают и чем отличается'], ['timeline', 'Процессы и этапы', 'последовательности по шагам'],
+  ['custom', 'Свой отчёт', 'опиши, что тебе нужно']];
+const nbkLocal = {
+  get: k => (store.get('tb_nbk_out') || {})[k],
+  set(k, v) { const o = store.get('tb_nbk_out') || {}; delete o[k]; o[k] = v; const ks = Object.keys(o); while (ks.length > 20) delete o[ks.shift()]; store.set('tb_nbk_out', o); },
+};
+const nbkNotesKey = () => 'tb_nbk_notes_' + me.id;
+const nbkNotes = () => store.get(nbkNotesKey()) || [];
+const nbkPutNotes = a => store.set(nbkNotesKey(), a.slice(0, 200));
+function nbkAddNote(t, body, src) { const a = nbkNotes(); a.unshift({ id: Date.now(), t: String(t).slice(0, 120), body, src, at: new Date().toISOString() }); nbkPutNotes(a); }
 
-function mindmapHtml(m) {
-  const kids = n => (n.c || []).map(x => `<li><span>${esc(x.t)}</span>${x.c?.length ? `<ul>${kids(x)}</ul>` : ''}</li>`).join('');
-  return `<div class="mm"><div class="mmr">${esc(m.t)}</div><div class="mmg">${(m.c || []).map((b, i) => `<section class="mmb" style="--h:${(i * 57 + 150) % 360}"><h4>${esc(b.t)}</h4>${b.c?.length ? `<ul>${kids(b)}</ul>` : ''}</section>`).join('')}</div></div>`;
+// Интерактивная карта понятий: ветви раскрываются, нажатие на понятие — вопрос в чат
+function mindTree(box, m, onAsk) {
+  const node = (n, depth, hue, parent) => {
+    const kids = n.c || [];
+    return `<li class="${depth >= 1 && kids.length ? 'shut' : ''}" style="--h:${hue}"><span class="mnw"><button class="mn d${Math.min(depth, 3)}" data-ask="${esc(n.t)}" data-par="${esc(parent)}">${esc(n.t)}</button>${kids.length ? `<button class="mtg" data-tg aria-label="Раскрыть ветвь">${depth >= 1 ? '›' : '‹'}</button>` : ''}</span>${kids.length ? `<ul>${kids.map((k, i) => node(k, depth + 1, depth === 0 ? (i * 57 + 150) % 360 : hue, n.t)).join('')}</ul>` : ''}</li>`;
+  };
+  box.innerHTML = `<div class="row mtbar"><button class="btn sec sm" data-all="1">Раскрыть всё</button><button class="btn ghost sm" data-all="0">Свернуть</button><span class="small muted">Нажми на понятие — AI расскажет о нём в чате.</span></div>
+    <div class="mtw"><ul class="mt">${node(m, 0, 160, '')}</ul></div>`;
+  const set = (li, open) => { li.classList.toggle('shut', !open); const t = li.querySelector(':scope>.mnw>.mtg'); if (t) t.textContent = open ? '‹' : '›'; };
+  $$('[data-tg]', box).forEach(b => b.onclick = () => { const li = b.closest('li'); set(li, li.classList.contains('shut')); });
+  $$('[data-all]', box).forEach(b => b.onclick = () => $$('.mt li', box).forEach((li, k) => li.querySelector(':scope>ul') && set(li, b.dataset.all === '1' || k === 0)));
+  $$('[data-ask]', box).forEach(b => b.onclick = () => onAsk(b.dataset.ask, b.dataset.par));
 }
 
-async function notebookView(id) {
-  const view = shell('tests', loading());
+// Видеопересказ: слайды по очереди, диктор читает текст (синтез речи браузера), тезисы появляются по ходу рассказа
+function videoPlayer(box, v, extra = '') {
+  const S = window.speechSynthesis, slides = v.slides || [];
+  const ru = () => S ? S.getVoices().filter(x => /^ru/i.test(x.lang)) : [];
+  let i = 0, playing = false, token = 0, timer = null, rate = store.get('tb_podrate') || 1, cc = store.get('tb_vcc') ?? true;
+  box.innerHTML = `<div class="vid"><div class="vstage" id="vs"></div>
+    <div class="vbar">${slides.map((_, k) => `<button data-k="${k}" aria-label="Слайд ${k + 1}"><b></b></button>`).join('')}</div>
+    <div class="row vctl"><button class="btn sm" id="vp">▶ Смотреть</button><button class="btn ghost sm" id="vprev" aria-label="Назад">⏮</button><button class="btn ghost sm" id="vnext" aria-label="Вперёд">⏭</button><span class="small muted" id="vn"></span>
+      <span class="row" style="margin-left:auto;gap:6px;flex-wrap:nowrap"><button class="btn ghost sm" id="vcc" title="Субтитры">CC</button><select id="vr" style="width:auto;margin:0" aria-label="Скорость">${[0.8, 0.9, 1, 1.15, 1.3, 1.5].map(x => `<option value="${x}" ${x === rate ? 'selected' : ''}>${x}×</option>`).join('')}</select><button class="btn ghost sm" id="vfs" title="Во весь экран">⛶</button></span></div>
+    <details class="vscript"><summary>Текст урока</summary>${slides.map((s, k) => `<p><b>${k + 1}. ${esc(s.title)}</b><br>${esc(s.say)}</p>`).join('')}</details>
+    <div class="row" style="justify-content:flex-end;margin-top:6px">${extra}</div></div>`;
+  const stage = $('#vs', box);
+  const paint = () => {
+    const s = slides[i];
+    stage.style.setProperty('--h', (i * 47 + 150) % 360);
+    stage.innerHTML = `<div class="vsl"><div class="ve">${esc(s.emoji)}</div><div class="vtx"><div class="vk">${i ? `${i + 1} / ${slides.length}` : esc(v.title)}</div><h3>${esc(s.title)}</h3><ul>${s.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div></div><div class="vsub" ${cc ? '' : 'hidden'}></div>`;
+    $('#vn', box).textContent = `слайд ${i + 1} из ${slides.length}`;
+    $$('.vbar b', box).forEach((b, k) => b.style.width = k < i ? '100%' : '0');
+  };
+  const show = (n, frac, text) => {
+    $$('.vsl li', stage).forEach((li, k) => li.classList.toggle('in', k < n));
+    const sub = $('.vsub', stage); if (sub) sub.textContent = text || '';
+    const b = $$('.vbar b', box)[i]; if (b) b.style.width = Math.round(frac * 100) + '%';
+  };
+  const stop = () => { token++; clearTimeout(timer); S?.cancel(); };
+  const btn = () => { $('#vp', box).textContent = playing ? '⏸ Пауза' : i || $('.vsl li.in', stage) ? '▶ Продолжить' : '▶ Смотреть'; };
+  const run = my => {
+    if (my !== token || !box.isConnected) { if (!box.isConnected) stop(); return; }
+    const s = slides[i], parts = (s.say.match(/[^.!?…]+[.!?…]*\s*/g) || [s.say]).map(x => x.trim()).filter(Boolean);
+    let j = 0; paint();
+    const next = () => {
+      if (my !== token || !box.isConnected) return;
+      if (j >= parts.length) {
+        show(s.points.length, 1, '');
+        if (i < slides.length - 1) timer = setTimeout(() => { if (my === token) { i++; run(my); } }, 800);
+        else { playing = false; btn(); }
+        return;
+      }
+      const t = parts[j++]; show(Math.ceil(j / parts.length * s.points.length), j / parts.length, t);
+      const vs = ru();
+      if (S && vs.length !== undefined && 'SpeechSynthesisUtterance' in window) {
+        const u = new SpeechSynthesisUtterance(t); u.lang = 'ru-RU'; u.rate = rate; if (vs[0]) u.voice = vs[0];
+        u.onend = u.onerror = () => next(); S.speak(u);
+      } else timer = setTimeout(next, Math.max(1600, t.split(/\s+/).length * 380 / rate));
+    };
+    next();
+  };
+  const play = () => { stop(); playing = true; btn(); run(token); };
+  const go = d => { const k = Math.max(0, Math.min(slides.length - 1, i + d)); if (k === i) return; stop(); i = k; if (playing) run(token); else { paint(); show(slides[i].points.length, 0, ''); btn(); } };
+  $('#vp', box).onclick = () => { if (playing) { stop(); playing = false; btn(); } else play(); };
+  $('#vprev', box).onclick = () => go(-1); $('#vnext', box).onclick = () => go(1);
+  $$('.vbar button', box).forEach(b => b.onclick = () => go(+b.dataset.k - i));
+  $('#vr', box).onchange = e => { rate = +e.target.value; store.set('tb_podrate', rate); if (playing) play(); };
+  $('#vcc', box).onclick = () => { cc = !cc; store.set('tb_vcc', cc); const sub = $('.vsub', stage); if (sub) sub.hidden = !cc; $('#vcc', box).classList.toggle('on', cc); };
+  $('#vcc', box).classList.toggle('on', cc);
+  $('#vfs', box).onclick = () => { const el = $('.vid', box); document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.(); };
+  stage.onclick = () => $('#vp', box).click();
+  paint(); show(slides[0].points.length, 0, ''); btn();
+}
+
+async function nbkView(params) {
+  const view = shell('nbk', loading()); view.classList.add('wide');
   speechSynthesis?.cancel?.();
   try {
     if (!allChapters.length) await loadChapters();
-    const ch = allChapters.find(c => c.id === id);
-    if (!ch || (ch.draft && !me.is_admin)) { view.innerHTML = `<div class="empty">Глава не найдена.<br><br><a class="btn sec" href="#tests">К тестам</a></div>`; return; }
     await Promise.all([nbLoad(), aiLoadUsage()]);
-    let notes = (await soft(sb.from('chapter_notes').select('summary,mindmap,podcast').eq('chapter_id', id).maybeSingle(), null)) || {};
-    const hasText = nbSet.has(id), crs = courseById(id);
-    let tab = store.get('tb_nbtab') || 'sum';
-    view.innerHTML = `<a href="#tests" class="small">← Тесты</a>
-      <div class="small muted" style="margin-top:10px">${crs === 'campbell' ? '' : esc(COURSES[crs].t) + ' · '}Глава ${chNo(id)} · блокнот</div><h1 style="margin:4px 0 6px">${esc(ch.title)}</h1>
-      <p class="small muted" style="margin:0 0 12px">Всё по тексту учебника: конспект, карта понятий, карточки, тест, вопросы к параграфу и подкаст. <span data-ai-left></span></p>
-      <div class="seg nbtabs" role="tablist">${NB_TABS.map(([k, t]) => `<button role="tab" data-t="${k}">${t}</button>`).join('')}</div><div id="nbb" style="margin-top:14px"></div>`;
+    const avail = allChapters.filter(c => nbSet.has(c.id) && (c.kind || 'chapter') === 'chapter');
+    const crsList = COURSE_KEYS.filter(k => avail.some(c => courseOf(c) === k));
+    if (!avail.length) { view.innerHTML = `<h1>Ноутбук AI</h1><div class="empty">Пока нет учебников-источников. Скоро появятся.</div>`; return; }
+    const ch0 = Number(params.get('ch')), has = id => avail.some(c => c.id === id);
+    let sel = ch0 && has(ch0) ? [ch0] : (store.get('tb_nbk_sel') || []).filter(has);
+    let crs = sel.length ? courseOf(avail.find(c => c.id === sel[0])) : crsList.includes(course) ? course : crsList[0];
+    if (!sel.length) sel = [avail.find(c => courseOf(c) === crs).id];
+    store.set('tb_nbk_sel', sel);
+    let pane = ch0 ? 'studio' : 'chat', out = null, q = '', stErr = '';
+    const busy = {}, rows = {};
+    const ids = () => [...sel].sort((a, b) => a - b), key = () => ids().join(',');
+    const chOf = id => avail.find(c => c.id === id);
+    const srcName = id => `§${chNo(id)} ${chOf(id)?.title || ''}`;
+    const srcLabel = a => a.length === 1 ? srcName(a[0]) : `${a.length} ${plural(a.length, 'источник', 'источника', 'источников')}`;
+    view.innerHTML = `<div class="nbkhead"><h1>Ноутбук AI</h1><p class="small muted">Выбери параграфы учебника — и спрашивай по ним, слушай пересказ, смотри видеоурок, карту понятий и отчёты. <span data-ai-left></span></p></div>
+      <div class="seg nbkm" role="tablist">${[['src', '📚 Источники'], ['chat', '💬 Чат'], ['studio', '✨ Студия']].map(([k, t]) => `<button role="tab" data-pane="${k}">${t}</button>`).join('')}</div>
+      <div class="nbk" id="nbk"><section class="nbkp" data-p="src"><div class="nbkt">Источники <span class="small muted" id="nbkn"></span></div><div id="nbks"></div></section>
+        <section class="nbkp nbkmid" data-p="chat" id="nbkc"></section>
+        <section class="nbkp" data-p="studio"><div class="nbkt">Студия</div><div id="nbkst"></div><div class="nbkt" style="margin-top:18px">Заметки <button class="lnk small" id="nbnew">＋ новая</button></div><div id="nbknotes"></div></section></div>`;
     aiUsageChip();
-    const box = $('#nbb', view);
-    const regen = what => me.is_admin ? `<button class="lnk small" data-re="${what}">↻ пересоздать (админ)</button>` : '';
-    const noText = `<div class="card"><p style="margin:0">Для этой главы пока нет текста учебника — AI-функции блокнота недоступны. Карточки и тест работают.</p></div>`;
-    // кнопка «сделать через AI» → ответ → перерисовка вкладки
-    const make = async (btn, action, fresh = false) => {
-      btn.disabled = true; btn.innerHTML = '<span class="spin" style="width:16px;height:16px;margin:0"></span> AI читает параграф…';
-      try {
-        const r = await aiCall(action, { chapter_id: id, fresh });
-        if (action === 'notes') Object.assign(notes, { summary: r.summary, mindmap: r.mindmap }); else notes.podcast = r.lines;
-        draw();
-      } catch (e) { btn.disabled = false; btn.textContent = 'Попробовать ещё раз'; btn.insertAdjacentHTML('afterend', aiErr(e)); }
+    const root = $('#nbk', view), mid = $('#nbkc', view), stEl = $('#nbkst', view);
+    const setPane = p => { pane = p; root.dataset.pane = p; $$('.nbkm button', view).forEach(b => b.classList.toggle('on', b.dataset.pane === p)); };
+    $$('.nbkm button', view).forEach(b => b.onclick = () => setPane(b.dataset.pane));
+
+    // ---------- готовые и новые материалы ----------
+    const loadRow = async id => { if (!rows[id]) rows[id] = (await soft(sb.from('chapter_notes').select('summary,mindmap,podcast,video,reports').eq('chapter_id', id).maybeSingle(), null)) || {}; return rows[id]; };
+    const ak = k => k === 'sum' || k === 'map' || k === 'guide' ? 'notes' : k;
+    const lkey = (a, kind, sub) => `${a.join(',')}|${ak(kind)}|${sub || ''}`;
+    async function cachedOut(kind, sub, a) {
+      if (a.length === 1) {
+        const r = await loadRow(a[0]);
+        if (ak(kind) === 'notes') return r.summary && r.mindmap ? { summary: r.summary, mindmap: r.mindmap } : null;
+        if (kind === 'audio') { const l = sub === 'deep' ? r.podcast : r.reports?.['pod_' + sub]; return l ? { lines: l } : null; }
+        if (kind === 'video') return r.video || null;
+        if (kind === 'report') return sub !== 'custom' && typeof r.reports?.[sub] === 'string' ? { text: r.reports[sub] } : null;
+        return null;
+      }
+      return sub === 'custom' ? null : nbkLocal.get(lkey(a, kind, sub)) || null;
+    }
+    async function gen(kind, sub, a, o = {}) {
+      const action = { notes: 'notes', audio: 'podcast', video: 'video', report: 'report' }[ak(kind)];
+      const r = await aiCall(action, { chapter_ids: a, ...(kind === 'audio' ? { format: sub } : {}), ...(kind === 'report' ? { kind: sub, prompt: o.prompt } : {}), ...(o.fresh ? { fresh: true } : {}) });
+      const v = action === 'notes' ? { summary: r.summary, mindmap: r.mindmap } : action === 'podcast' ? { lines: r.lines } : action === 'video' ? { title: r.title, slides: r.slides } : { text: r.text };
+      if (a.length === 1) {
+        const row = await loadRow(a[0]); row.reports = row.reports || {};
+        if (action === 'notes') Object.assign(row, v);
+        else if (action === 'podcast') { if (sub === 'deep') row.podcast = v.lines; else row.reports['pod_' + sub] = v.lines; }
+        else if (action === 'video') row.video = v;
+        else if (sub !== 'custom') row.reports[sub] = v.text;
+      } else if (sub !== 'custom') nbkLocal.set(lkey(a, kind, sub), v);
+      return v;
+    }
+    const titleOf = (kind, sub) => kind === 'audio' ? `Аудиопересказ · ${NBK_POD.find(x => x[0] === sub)?.[1] || ''}` : kind === 'report' ? (NBK_REP.find(x => x[0] === sub)?.[1] || 'Отчёт')
+      : kind === 'guide' ? 'Обзор источника' : kind === 'note' ? 'Заметка' : NBK_STUDIO.find(x => x[0] === kind)?.[2] || '';
+    async function openOut(kind, sub = '', o = {}) {
+      const a = o.ids || ids();
+      if (!a.length) return toast('Сначала выбери источник');
+      if (kind === 'cards' || kind === 'quiz' || kind === 'note') { out = { kind, sub, ids: a, v: o.v }; setPane('chat'); return drawMid(); }
+      let v = o.fresh ? null : await cachedOut(kind, sub, a);
+      if (!v) {
+        const bk = kind === 'sum' || kind === 'map' || kind === 'guide' ? 'notes' : kind;
+        if (busy[bk]) return toast('Уже создаётся — подожди немного');
+        busy[bk] = sub || true; stErr = ''; drawStudio();
+        try { v = await gen(kind, sub, a, o); }
+        catch (e) { busy[bk] = false; stErr = e.message; drawStudio(); return; }
+        busy[bk] = false; drawStudio();
+        if (key() !== a.join(',') && !o.ids) return toast(`${titleOf(kind, sub)} готов — выбери те же источники, чтобы открыть`);
+      }
+      out = { kind, sub, ids: a, v, prompt: o.prompt }; setPane('chat'); drawMid();
+    }
+
+    // ---------- источники ----------
+    const srcEl = $('#nbks', view);
+    srcEl.innerHTML = `${crsList.length > 1 ? `<div class="chips nbkcrs">${crsList.map(k => `<button class="chip" data-crs="${k}">${COURSES[k].e} ${esc(COURSES[k].t)}</button>`).join('')}</div>` : ''}
+      <input id="nbkq" type="search" placeholder="Найти параграф…" aria-label="Найти параграф"><div class="nbksl" id="nbksl"></div>`;
+    const drawSrc = () => {
+      $$('[data-crs]', srcEl).forEach(b => b.classList.toggle('on', b.dataset.crs === crs));
+      const ql = q.toLowerCase(), list = avail.filter(c => courseOf(c) === crs && (!ql || `${chNo(c.id)} ${c.title}`.toLowerCase().includes(ql)));
+      const other = sel.filter(id => courseOf(chOf(id)) !== crs);
+      $('#nbksl', srcEl).innerHTML = (other.length ? `<p class="small muted" style="margin:4px 0">Ещё выбрано в другом курсе: ${other.map(id => `<b>${esc(COURSES[courseOf(chOf(id))].e)} §${chNo(id)}</b>`).join(', ')}</p>` : '')
+        + (list.map(c => `<label class="nbksrc ${sel.includes(c.id) ? 'on' : ''}"><input type="checkbox" data-s="${c.id}" ${sel.includes(c.id) ? 'checked' : ''}><span class="n">§${chNo(c.id)}</span><span class="t">${esc(c.title)}</span><button class="lnk small" data-g="${c.id}" title="Обзор источника">обзор</button></label>`).join('') || '<p class="small muted">Ничего не нашлось.</p>');
+      $('#nbkn', view).textContent = `· выбрано ${sel.length} из ${NBK_MAX}`;
+      $$('[data-s]', srcEl).forEach(cb => cb.onchange = () => {
+        const id = +cb.dataset.s;
+        if (cb.checked) { if (sel.length >= NBK_MAX) { cb.checked = false; return toast(`Можно выбрать не больше ${NBK_MAX} источников`); } sel.push(id); }
+        else sel = sel.filter(x => x !== id);
+        store.set('tb_nbk_sel', sel); out = null; stErr = ''; drawSrc(); drawMid(); drawStudio();
+      });
+      $$('[data-g]', srcEl).forEach(b => b.onclick = e => { e.preventDefault(); openOut('guide', '', { ids: [+b.dataset.g] }); });
     };
-    const bindRe = () => $$('[data-re]', box).forEach(b => b.onclick = () => make(b, b.dataset.re, true));
-    const tabs = {
-      sum() {
-        if (!hasText) return box.innerHTML = noText;
-        if (!notes.summary) { box.innerHTML = `<div class="card"><p style="margin-top:0">Конспекта ещё нет. AI прочитает параграф и сделает конспект и карту понятий — один раз для всех.</p><button class="btn" id="mk">📝 Сделать конспект</button></div>`; $('#mk', box).onclick = e => make(e.currentTarget, 'notes'); return; }
-        box.innerHTML = `<div class="nbsum">${md(notes.summary)}</div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="small muted">Конспект сделал AI по учебнику — сверяйся с книгой.</span>${regen('notes')}</div>`; bindRe();
-        $$('.nbsum p', box).forEach(p => { const b = p.querySelector('b'); if (b && b.textContent.trim() === p.textContent.trim()) p.classList.add('h'); });
-      },
-      map() {
-        if (!hasText) return box.innerHTML = noText;
-        if (!notes.mindmap) { box.innerHTML = `<div class="card"><p style="margin-top:0">Карта понятий появится вместе с конспектом.</p><button class="btn" id="mk">🧠 Сделать карту и конспект</button></div>`; $('#mk', box).onclick = e => make(e.currentTarget, 'notes'); return; }
-        box.innerHTML = mindmapHtml(notes.mindmap) + `<div class="row" style="justify-content:flex-end;margin-top:8px">${regen('notes')}</div>`; bindRe();
-      },
-      async fc() {
-        box.innerHTML = loading();
-        const dk = (await soft(sb.from('decks').select('id,title').eq('chapter_id', id).order('id'), [])) || [];
-        const cards = dk.length ? await fetchAll(() => sb.from('cards').select('id,front,back,ord').in('deck_id', dk.map(d => d.id)).order('ord')) : [];
-        if (!cards.length) { box.innerHTML = `<div class="empty">У этой главы пока нет карточек.</div>`; return; }
-        let i = 0, flip = false; const order = cards.map((_, k) => k);
-        const show = () => {
-          const c = cards[order[i]];
-          $('#fcx', box).innerHTML = `<div class="qbody">${clean(c.front)}</div>${flip ? `<hr><div class="qbody">${clean(c.back)}</div>` : '<p class="small muted" style="margin:14px 0 0">нажми, чтобы перевернуть</p>'}`;
-          $('#fcn', box).textContent = `${i + 1} / ${cards.length}`;
-        };
-        box.innerHTML = `<div class="fc nbfc" id="fcx" role="button" tabindex="0"></div>
-          <div class="fcbar row" style="justify-content:center;gap:8px"><button class="btn sec sm" id="fcp">←</button><span class="small muted" id="fcn"></span><button class="btn sec sm" id="fcf">→</button><button class="btn ghost sm" id="fcs">🔀 перемешать</button></div>
-          <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="fcl">Учить с повторением (в «Карточках»)</button></div>`;
-        const go = d => { i = (i + d + cards.length) % cards.length; flip = false; show(); };
-        $('#fcx', box).onclick = () => { flip = !flip; show(); };
-        $('#fcx', box).onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip = !flip; show(); } else if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); };
-        $('#fcp', box).onclick = () => go(-1); $('#fcf', box).onclick = () => go(1);
-        $('#fcs', box).onclick = () => { shuffle(order); i = 0; flip = false; show(); };
-        $('#fcl', box).onclick = () => studyView(dk.map(d => d.id), dk[0].title);
-        show();
-      },
-      test() {
-        const n = Number(cstats[id]?.with_answers || 0);
-        if (!n) { box.innerHTML = `<div class="empty">В этой главе пока нет вопросов с ответами.</div>`; return; }
-        box.innerHTML = `<div class="card"><p style="margin-top:0">Вопросов с ответами: ${n}.</p><div class="opts">
-          <button class="btn" data-k="full">Весь тест — ${n} ${plural(n, 'вопрос', 'вопроса', 'вопросов')}</button>${n > 10 ? `<button class="btn sec" data-k="10">10 случайных</button>` : ''}
-          <button class="btn ghost" data-k="mist">Перерешать мои ошибки</button></div></div>`;
-        $$('[data-k]', box).forEach(b => b.onclick = () => {
-          const k = b.dataset.k;
-          if (k === 'full') startTest({ mode: 'chapter', chapterIds: [id], count: 0, title: chTitle(id) });
-          else if (k === 'mist') startTest({ mode: 'journal', jStatus: 'open', chapterIds: [id], count: 0, title: `Перерешать ошибки · ${chTitle(id)}` });
-          else startTest({ mode: 'random', chapterIds: [id], count: +k, title: `${chTitle(id)} · ${k} случайных` });
-        });
-      },
-      ask() {
-        if (!hasText) return box.innerHTML = noText;
-        const msgs = nbChat[id] = nbChat[id] || [];
-        box.innerHTML = `<section class="card chatc"><div class="chat" id="chat"></div>
-          <div class="sugg" id="sugg">${['Объясни главное простыми словами', 'Какие числа и факты отсюда стоит запомнить?', 'Задай мне 3 вопроса на понимание', 'Что здесь чаще всего путают?'].map(s => `<button class="chip" data-sg="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-          <form class="chatf" id="chatf"><textarea id="chatq" rows="2" maxlength="1500" placeholder="Спроси что-нибудь по этому параграфу…" aria-label="Вопрос"></textarea><button class="btn" id="chats" aria-label="Отправить">➤</button></form>
-          <div class="row" style="justify-content:space-between"><span class="small muted">AI отвечает по тексту учебника. Каждое сообщение — 1 запрос.</span><button class="lnk small" id="chatc">очистить</button></div></section>`;
-        const chat = $('#chat', box), q = $('#chatq', box);
-        const drawChat = () => {
-          chat.innerHTML = msgs.length ? msgs.map(m => `<div class="msg ${m.role}">${m.role === 'model' ? md(m.text) : esc(m.text)}</div>`).join('') : `<p class="small muted" style="text-align:center;margin:18px 0">Задай вопрос по параграфу или выбери подсказку ниже.</p>`;
-          $('#sugg', box).hidden = msgs.length > 0; chat.scrollTop = 1e9;
-        };
-        const send = async text => {
-          text = text.trim(); if (!text) return;
-          msgs.push({ role: 'user', text }); q.value = ''; drawChat();
-          chat.insertAdjacentHTML('beforeend', `<div class="msg model"><span class="spin"></span></div>`); chat.scrollTop = 1e9;
-          $('#chats', box).disabled = true;
-          try { const r = await aiCall('ask', { chapter_id: id, messages: msgs.slice() }); msgs.push({ role: 'model', text: r.text }); }
-          catch (e) { msgs.pop(); q.value = text; toast(e.message); }
-          if (!box.isConnected) return;
-          $('#chats', box).disabled = false; drawChat();
-        };
-        $('#chatf', box).onsubmit = e => { e.preventDefault(); send(q.value); };
-        q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(hover:none)').matches) { e.preventDefault(); send(q.value); } };
-        $$('[data-sg]', box).forEach(b => b.onclick = () => send(b.dataset.sg));
-        $('#chatc', box).onclick = () => { msgs.length = 0; drawChat(); };
-        drawChat();
-      },
-      pod() {
-        if (!hasText) return box.innerHTML = noText;
-        if (!('speechSynthesis' in window)) { box.innerHTML = `<div class="card">Этот браузер не умеет читать текст вслух. Открой сайт в Chrome, Edge или Safari.</div>`; return; }
-        if (!notes.podcast?.length) { box.innerHTML = `<div class="card"><p style="margin-top:0">Подкаст — разговор двух ведущих, Алии и Тимура, по этому параграфу (4–6 минут). AI пишет сценарий один раз, а браузер читает его вслух.</p><button class="btn" id="mk">🎧 Сделать подкаст</button></div>`; $('#mk', box).onclick = e => make(e.currentTarget, 'podcast'); return; }
-        podcastPlayer(box, notes.podcast, regen('podcast')); bindRe();
-      },
-    };
-    const draw = () => {
-      if (!box.isConnected) return;
+    $$('[data-crs]', srcEl).forEach(b => b.onclick = () => { crs = b.dataset.crs; drawSrc(); });
+    $('#nbkq', srcEl).oninput = e => { q = e.target.value; drawSrc(); };
+
+    // ---------- чат ----------
+    const cite = (html, a) => html.replace(/\[(\d+(?:\s*[,;–-]\s*\d+)*)\]/g, (m, g) => g.split(/[^\d]+/).filter(Boolean).map(n => { const id = a[+n - 1]; return id ? `<button class="cite" data-cite="${id}" title="${esc(srcName(id))}">${n}</button>` : ''; }).join(''));
+    const bindCites = el => $$('[data-cite]', el).forEach(b => b.onclick = () => openOut('guide', '', { ids: [+b.dataset.cite] }));
+    let send = () => {};
+    function drawChat() {
+      if (!sel.length) { mid.innerHTML = `<div class="empty">Выбери в «Источниках» хотя бы один параграф — по нему будет чат и студия.</div>`; return; }
+      const a = ids(), msgs = nbChat[key()] = nbChat[key()] || [];
+      const sugg = ['Объясни главное простыми словами', 'Какие факты и числа стоит запомнить?', 'Задай мне 3 вопроса на понимание', 'Что здесь чаще всего путают?', ...(a.length > 1 ? ['Как связаны эти параграфы?'] : [])];
+      mid.innerHTML = `<section class="card chatc nbkchat"><div class="nbkintro"><span class="small muted">Источники:</span> ${a.map((id, k) => `<button class="chip sm" data-cite="${id}"><b>${k + 1}</b> §${chNo(id)} ${esc(chOf(id)?.title || '')}</button>`).join('')}</div>
+        <div class="chat" id="chat"></div>
+        <div class="sugg" id="sugg">${sugg.map(s => `<button class="chip" data-sg="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+        <form class="chatf" id="chatf"><textarea id="chatq" rows="2" maxlength="1500" placeholder="Спроси что-нибудь по источникам…" aria-label="Вопрос"></textarea><button class="btn" id="chats" aria-label="Отправить">➤</button></form>
+        <div class="row" style="justify-content:space-between"><span class="small muted">Ответ со ссылками на источники: [1], [2]. Каждое сообщение — 1 запрос.</span><button class="lnk small" id="chatc">очистить</button></div></section>`;
+      const chat = $('#chat', mid), qq = $('#chatq', mid);
+      const paint = () => {
+        chat.innerHTML = msgs.length ? msgs.map((m, k) => m.role === 'model' ? `<div class="msg model">${cite(md(m.text), a)}<div class="msgact"><button class="lnk small" data-nt="${k}">📌 в заметки</button><button class="lnk small" data-cp="${k}">копировать</button></div></div>` : `<div class="msg user">${esc(m.text)}</div>`).join('')
+          : `<p class="small muted" style="text-align:center;margin:18px 0">Задай вопрос по ${a.length > 1 ? 'источникам' : 'параграфу'} или выбери подсказку ниже. В «Студии» — пересказы, видеоурок, карта и отчёты.</p>`;
+        $('#sugg', mid).hidden = msgs.length > 0; chat.scrollTop = 1e9; bindCites(mid);
+        $$('[data-nt]', chat).forEach(b => b.onclick = () => { const m = msgs[+b.dataset.nt], qn = msgs[+b.dataset.nt - 1]; nbkAddNote(qn?.text || 'Ответ AI', m.text.replace(/\[(\d+(?:\s*[,;–-]\s*\d+)*)\]/g, ''), srcLabel(a)); drawNotes(); toast('Сохранено в заметки'); });
+        $$('[data-cp]', chat).forEach(b => b.onclick = () => navigator.clipboard?.writeText(msgs[+b.dataset.cp].text).then(() => toast('Скопировано'), () => {}));
+      };
+      send = async text => {
+        text = String(text || '').trim(); if (!text) return;
+        out = null; if (!mid.contains(chat)) drawChat();
+        msgs.push({ role: 'user', text }); qq.value = ''; paint();
+        chat.insertAdjacentHTML('beforeend', `<div class="msg model"><span class="spin"></span></div>`); chat.scrollTop = 1e9;
+        $('#chats', mid).disabled = true;
+        try { const r = await aiCall('ask', { chapter_ids: a, messages: msgs.slice() }); msgs.push({ role: 'model', text: r.text }); }
+        catch (e) { msgs.pop(); qq.value = text; toast(e.message); }
+        if (!chat.isConnected) return;
+        $('#chats', mid).disabled = false; paint();
+      };
+      $('#chatf', mid).onsubmit = e => { e.preventDefault(); send(qq.value); };
+      qq.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(hover:none)').matches) { e.preventDefault(); send(qq.value); } };
+      $$('[data-sg]', mid).forEach(b => b.onclick = () => send(b.dataset.sg));
+      $('#chatc', mid).onclick = () => { msgs.length = 0; paint(); };
+      paint();
+    }
+
+    // ---------- открытый материал студии ----------
+    function drawMid() {
       speechSynthesis?.cancel?.();
-      $$('.nbtabs button', view).forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-      tabs[tab]();
-    };
-    $$('.nbtabs button', view).forEach(b => b.onclick = () => { tab = b.dataset.t; store.set('tb_nbtab', tab); draw(); });
-    if (!tabs[tab]) tab = 'sum';
-    draw();
+      if (!out) return drawChat();
+      const { kind, sub, ids: a, v } = out;
+      const t = kind === 'guide' ? srcName(a[0]) : kind === 'note' ? (v?.t || 'Новая заметка') : titleOf(kind, sub);
+      mid.innerHTML = `<div class="nbkoh"><button class="lnk" id="nbback">← к чату</button><div><div class="small muted">${kind === 'guide' ? 'Обзор источника' : kind === 'note' ? 'Заметка' : esc(srcLabel(a))}</div><h2>${esc(t)}</h2></div></div><div id="nbko"></div>`;
+      $('#nbback', mid).onclick = () => { out = null; drawMid(); };
+      const box = $('#nbko', mid);
+      const regen = me.is_admin && a.length === 1 && !['cards', 'quiz', 'note'].includes(kind) && sub !== 'custom' ? `<button class="lnk small" data-re>↻ пересоздать (админ)</button>` : '';
+      const acts = text => `<div class="row nbkact"><button class="btn ghost sm" data-sv>📌 В заметки</button><button class="btn ghost sm" data-cp>📋 Копировать</button><span style="margin-left:auto">${regen}</span></div>`;
+      const bindActs = (text, title) => {
+        $('[data-sv]', box) && ($('[data-sv]', box).onclick = () => { nbkAddNote(title, text, srcLabel(a)); drawNotes(); toast('Сохранено в заметки'); });
+        $('[data-cp]', box) && ($('[data-cp]', box).onclick = () => navigator.clipboard?.writeText(text).then(() => toast('Скопировано'), () => {}));
+        $('[data-re]', box) && ($('[data-re]', box).onclick = () => openOut(kind, sub, { ids: a, fresh: true }));
+      };
+      const hl = () => $$('.nbsum p', box).forEach(p => { const b = p.querySelector('b'); if (b && b.textContent.trim() === p.textContent.trim()) p.classList.add('h'); });
+      if (kind === 'sum' || kind === 'guide') {
+        box.innerHTML = `${kind === 'guide' ? `<div class="row" style="gap:6px;margin-bottom:10px">${sel.includes(a[0]) ? '<span class="tag">в источниках</span>' : `<button class="btn sec sm" data-add>＋ Добавить в источники</button>`}<button class="btn ghost sm" data-map>🧠 Карта понятий</button></div>` : ''}<div class="nbsum">${md(v.summary)}</div><p class="small muted">Сделано AI по учебнику — сверяйся с книгой.</p>${acts()}`;
+        hl(); bindActs(v.summary, `Конспект: ${srcLabel(a)}`);
+        $('[data-add]', box) && ($('[data-add]', box).onclick = () => { if (sel.length >= NBK_MAX) return toast(`Можно выбрать не больше ${NBK_MAX} источников`); sel.push(a[0]); store.set('tb_nbk_sel', sel); drawSrc(); drawStudio(); drawMid(); });
+        $('[data-map]', box) && ($('[data-map]', box).onclick = () => openOut('map', '', { ids: a }));
+      } else if (kind === 'map') {
+        mindTree(box, v.mindmap, (t, par) => { if (key() !== a.join(',')) { sel = [...a]; store.set('tb_nbk_sel', sel); drawSrc(); drawStudio(); } out = null; drawChat(); send(`Расскажи подробнее про «${t}»${par ? ` (в теме «${par}»)` : ''}.`); });
+        box.insertAdjacentHTML('beforeend', `<div class="row" style="justify-content:flex-end;margin-top:8px">${regen}</div>`); bindActs('', '');
+      } else if (kind === 'audio') {
+        podcastPlayer(box, v.lines, regen); bindActs('', '');
+      } else if (kind === 'video') {
+        videoPlayer(box, v, regen); bindActs('', '');
+      } else if (kind === 'report') {
+        box.innerHTML = `${out.prompt ? `<p class="small muted">Запрос: «${esc(out.prompt)}»</p>` : ''}<div class="nbsum">${md(v.text)}</div><p class="small muted">Сделано AI по учебнику — сверяйся с книгой.</p>${acts()}`;
+        hl(); bindActs(v.text, `${titleOf(kind, sub)}: ${srcLabel(a)}`);
+      } else if (kind === 'cards') nbkCards(box, a);
+      else if (kind === 'quiz') nbkQuiz(box, a);
+      else if (kind === 'note') nbkNote(box, v);
+    }
+    async function nbkCards(box, a) {
+      box.innerHTML = loading();
+      const dk = (await soft(sb.from('decks').select('id,title').in('chapter_id', a).order('id'), [])) || [];
+      const cards = dk.length ? await fetchAll(() => sb.from('cards').select('id,front,back,ord').in('deck_id', dk.map(d => d.id)).order('ord')) : [];
+      if (!box.isConnected) return;
+      if (!cards.length) { box.innerHTML = `<div class="empty">У этих глав пока нет карточек.</div>`; return; }
+      let i = 0, flip = false; const order = cards.map((_, k) => k);
+      box.innerHTML = `<div class="fc nbfc" id="fcx" role="button" tabindex="0"></div>
+        <div class="fcbar row" style="justify-content:center;gap:8px"><button class="btn sec sm" id="fcp" aria-label="Назад">←</button><span class="small muted" id="fcn"></span><button class="btn sec sm" id="fcf" aria-label="Вперёд">→</button><button class="btn ghost sm" id="fcs">🔀 перемешать</button></div>
+        <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="fcl">Учить с интервальным повторением</button></div>`;
+      const show = () => { const c = cards[order[i]]; $('#fcx', box).innerHTML = `<div class="qbody">${clean(c.front)}</div>${flip ? `<hr><div class="qbody">${clean(c.back)}</div>` : '<p class="small muted" style="margin:14px 0 0">нажми, чтобы перевернуть</p>'}`; $('#fcn', box).textContent = `${i + 1} / ${cards.length}`; };
+      const go = d => { i = (i + d + cards.length) % cards.length; flip = false; show(); };
+      $('#fcx', box).onclick = () => { flip = !flip; show(); };
+      $('#fcx', box).onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip = !flip; show(); } else if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); };
+      $('#fcp', box).onclick = () => go(-1); $('#fcf', box).onclick = () => go(1);
+      $('#fcs', box).onclick = () => { shuffle(order); i = 0; flip = false; show(); };
+      $('#fcl', box).onclick = () => studyView(dk.map(d => d.id), a.length === 1 ? dk[0].title : `Ноутбук: ${srcLabel(a)}`);
+      show();
+    }
+    function nbkQuiz(box, a) {
+      const n = a.reduce((x, id) => x + Number(cstats[id]?.with_answers || 0), 0);
+      if (!n) { box.innerHTML = `<div class="empty">В этих главах пока нет вопросов с ответами.</div>`; return; }
+      const title = a.length === 1 ? chTitle(a[0]) : `Ноутбук: ${srcLabel(a)}`;
+      box.innerHTML = `<div class="card"><p style="margin-top:0">Вопросов с ответами: ${n}. Результат идёт в статистику и журнал ошибок.</p><div class="opts">
+        <button class="btn" data-k="full">Все вопросы — ${n}</button>${n > 10 ? `<button class="btn sec" data-k="10">10 случайных</button>` : ''}${n > 25 ? `<button class="btn sec" data-k="25">25 случайных</button>` : ''}
+        <button class="btn ghost" data-k="mist">Перерешать мои ошибки</button></div></div>`;
+      $$('[data-k]', box).forEach(b => b.onclick = () => {
+        const k = b.dataset.k;
+        if (k === 'full') startTest({ mode: 'chapter', chapterIds: a, count: 0, title });
+        else if (k === 'mist') startTest({ mode: 'journal', jStatus: 'open', chapterIds: a, count: 0, title: `Перерешать ошибки · ${title}` });
+        else startTest({ mode: 'random', chapterIds: a, count: +k, title: `${title} · ${k} случайных` });
+      });
+    }
+    function nbkNote(box, nt) {
+      const edit = !nt || out.edit;
+      if (edit) {
+        box.innerHTML = `<input id="ntt" placeholder="Заголовок" value="${esc(nt?.t || '')}" aria-label="Заголовок"><textarea id="ntb" rows="12" placeholder="Текст заметки…" style="margin-top:8px" aria-label="Текст">${esc(nt?.body || '')}</textarea>
+          <div class="row" style="margin-top:8px;gap:8px"><button class="btn" id="nts">Сохранить</button>${nt ? '<button class="btn ghost" id="ntx">Отмена</button>' : ''}</div>`;
+        $('#nts', box).onclick = () => {
+          const t = $('#ntt', box).value.trim() || 'Без названия', body = $('#ntb', box).value;
+          const all = nbkNotes();
+          if (nt) { const x = all.find(y => y.id === nt.id); if (x) Object.assign(x, { t, body }); nbkPutNotes(all); out = { kind: 'note', ids: out.ids, v: { ...nt, t, body } }; }
+          else { nbkAddNote(t, body, ''); out = { kind: 'note', ids: out.ids, v: nbkNotes()[0] }; }
+          drawNotes(); drawMid();
+        };
+        $('#ntx', box) && ($('#ntx', box).onclick = () => { out.edit = false; drawMid(); });
+        return;
+      }
+      box.innerHTML = `${nt.src ? `<p class="small muted">Источник: ${esc(nt.src)}</p>` : ''}<div class="nbsum">${md(nt.body)}</div>
+        <div class="row nbkact"><button class="btn ghost sm" id="nte">✏️ Изменить</button><button class="btn ghost sm" id="ntc">📋 Копировать</button><button class="btn ghost sm" id="ntq">💬 Спросить в чате</button><button class="btn ghost sm" id="ntd" style="margin-left:auto">🗑 Удалить</button></div>`;
+      $('#nte', box).onclick = () => { out.edit = true; drawMid(); };
+      $('#ntc', box).onclick = () => navigator.clipboard?.writeText(nt.body).then(() => toast('Скопировано'), () => {});
+      $('#ntq', box).onclick = () => { out = null; drawChat(); send(`Проверь и дополни мою заметку по источникам:\n${nt.body.slice(0, 1200)}`); };
+      $('#ntd', box).onclick = () => { if (!confirm('Удалить заметку?')) return; nbkPutNotes(nbkNotes().filter(x => x.id !== nt.id)); out = null; drawNotes(); drawMid(); };
+    }
+
+    // ---------- студия ----------
+    async function drawStudio() {
+      const a = ids(), my = key();
+      const ready = {};
+      if (a.length === 1) { const r = await loadRow(a[0]); if (key() !== my) return; Object.assign(ready, { sum: !!r.summary, map: !!r.mindmap, audio: !!r.podcast || Object.keys(r.reports || {}).some(k => k.startsWith('pod_')), video: !!r.video, report: Object.keys(r.reports || {}).some(k => !k.startsWith('pod_')) }); }
+      else if (a.length) { const o = store.get('tb_nbk_out') || {}; for (const k of Object.keys(o)) if (k.startsWith(my + '|')) { const kk = k.split('|')[1]; if (kk === 'notes') ready.sum = ready.map = true; else ready[kk] = true; } }
+      const isBusy = k => busy[k === 'sum' || k === 'map' ? 'notes' : k];
+      stEl.innerHTML = `${!a.length ? '<p class="small muted">Выбери источники.</p>' : ''}<div class="nbkst">${NBK_STUDIO.map(([k, e, t, s]) => `<button class="nbkti ${isBusy(k) ? 'busy' : ''}" data-st="${k}" ${a.length ? '' : 'disabled'}><span class="e">${isBusy(k) ? '<span class="spin"></span>' : e}</span><b>${t}</b><small>${isBusy(k) ? 'создаётся… можно пока пользоваться чатом' : s}</small>${ready[k] && !isBusy(k) ? '<i class="rd">готово</i>' : ''}</button>`).join('')}</div>
+        ${stErr ? aiErr({ message: stErr }) : ''}<p class="small muted" style="margin:8px 0 0">Новое создаётся один раз — потом открывается сразу и не тратит запросы.</p>`;
+      $$('[data-st]', stEl).forEach(b => b.onclick = () => {
+        const k = b.dataset.st;
+        if (k === 'audio') return chooser('Аудиопересказ', NBK_POD, 'audio');
+        if (k === 'report') return chooser('Отчёты', NBK_REP, 'report');
+        openOut(k);
+      });
+    }
+    async function chooser(title, opts, kind) {
+      const a = ids(), done = {};
+      for (const [s] of opts) done[s] = !!(await cachedOut(kind, s, a));
+      dialog(`<h2>${title}</h2><p class="small muted" style="margin-top:0">По: ${esc(srcLabel(a))}</p><div class="nbkch">${opts.map(([s, t, d]) => `<button class="act" data-o="${s}"><b>${t}${done[s] ? ' <i class="rd">готово</i>' : ''}</b><small>${d}</small></button>`).join('')}</div>
+        <div id="cst" hidden><textarea id="cstq" rows="3" maxlength="600" placeholder="Например: таблица отличий мхов и папоротников; план ответа у доски; 10 вопросов с подвохом…" style="margin-top:10px"></textarea><button class="btn full" id="csgo" style="margin-top:8px">Создать отчёт</button></div>`, (d, close) => {
+        $$('[data-o]', d).forEach(b => b.onclick = () => {
+          if (b.dataset.o === 'custom') { $('#cst', d).hidden = false; $('#cstq', d).focus(); return; }
+          close(); openOut(kind, b.dataset.o);
+        });
+        $('#csgo', d) && ($('#csgo', d).onclick = () => { const p = $('#cstq', d).value.trim(); if (p.length < 5) return toast('Опиши, какой отчёт нужен'); close(); openOut('report', 'custom', { prompt: p }); });
+      });
+    }
+    // ---------- заметки ----------
+    function drawNotes() {
+      const all = nbkNotes(), el = $('#nbknotes', view); if (!el) return;
+      el.innerHTML = all.length ? `<div class="nbknl">${all.slice(0, 50).map(n => `<button class="nbkn" data-n="${n.id}"><b>${esc(n.t)}</b><small>${esc((n.body || '').replace(/[*#]/g, '').slice(0, 90))}</small></button>`).join('')}</div>`
+        : `<p class="small muted" style="margin:4px 0">Сохраняй сюда ответы чата и отчёты — кнопка «📌 В заметки». Заметки хранятся на этом устройстве.</p>`;
+      $$('[data-n]', el).forEach(b => b.onclick = () => { const n = nbkNotes().find(x => x.id === +b.dataset.n); if (n) openOut('note', '', { v: n }); });
+    }
+    $('#nbnew', view).onclick = () => openOut('note', '', { v: null });
+
+    setPane(pane); drawSrc(); drawMid(); drawStudio(); drawNotes();
   } catch (e) { fail(view, e); }
 }
 
@@ -3640,7 +3946,7 @@ function route() {
   flushNotes();
   const [h0, qstr] = location.hash.slice(1).split('?'); const h = h0 || 'home';
   if (h !== 'test') clearInterval(timerId);
-  if (h !== 'nb' && window.speechSynthesis) speechSynthesis.cancel();
+  if (h !== 'nb' && h !== 'nbk' && window.speechSynthesis) speechSynthesis.cancel();
   if (h === 'test') return testView();
   if (h !== 'home' && h !== 'test' && store.get(testKey()) && !route.warned) { route.warned = true; toast('У тебя есть незаконченный тест — он ждёт на «Обзоре».'); }
   if (h === 'journal') return journalView(new URLSearchParams(qstr || ''));
@@ -3650,7 +3956,7 @@ function route() {
   if (h === 'olymp') return olympView();
   if (h === 'mat') return materialsView();
   if (h === 'ai') return aiView();
-  if (h === 'nb') return notebookView(Number(new URLSearchParams(qstr || '').get('ch')));
+  if (h === 'nbk' || h === 'nb') return nbkView(new URLSearchParams(qstr || ''));
   if (h === 'search') return searchView(qstr ? new URLSearchParams(qstr).get('q') || '' : '');
   if (h === 'build') return builderView();
   if (h === 'timer') return timerView();
