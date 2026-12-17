@@ -633,6 +633,25 @@ a.btn{text-decoration:none}
 .myrep .tag{margin-left:4px}
 .orep{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;margin-bottom:14px;font:inherit;color:var(--ink);background:var(--sun);border-color:var(--sunb)}
 .orep .e{font-size:24px}.orep small{display:block;color:var(--mute)}.orep .ar{font-size:22px;color:var(--mute)}
+/* ===== Блокнот главы ===== */
+.nbtabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.nbtabs::-webkit-scrollbar{display:none}.nbtabs button{flex:1 0 auto}
+.nbgo{display:flex;flex-direction:column;align-items:center;gap:2px}.nbgo small{font-weight:500;font-size:12.5px;opacity:.75}
+.nbsum .aitxt{background:var(--card);font-size:16px;line-height:1.6;padding:16px 18px}.nbsum .aitxt p.h{margin-top:12px;color:var(--g)}
+.mm{display:grid;gap:14px}
+.mmr{justify-self:center;background:var(--g);color:var(--on-g);font:600 17px Unbounded,'Golos Text',sans-serif;border-radius:999px;padding:10px 22px;text-align:center;position:relative}
+.mmg{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.mmb{background:var(--card);border:1.5px solid var(--line);border-top:5px solid hsl(var(--h) 62% 48%);border-radius:14px;padding:12px 14px}
+.mmb h4{margin:0 0 8px;font-size:15.5px;color:light-dark(hsl(var(--h) 55% 38%),hsl(var(--h) 65% 70%))}
+.mmb ul{list-style:none;margin:0;padding:0 0 0 12px;border-left:2px solid hsl(var(--h) 60% 50% / .35)}
+.mmb>ul{padding-left:10px}.mmb li{margin:5px 0;font-size:14.5px;line-height:1.35;position:relative}
+.mmb li>span::before{content:'';position:absolute;left:-12px;top:.7em;width:9px;border-top:2px solid hsl(var(--h) 60% 50% / .35)}
+.mmb li li{font-size:13.5px;color:var(--mute)}
+.nbfc{cursor:pointer;user-select:none;display:flex;flex-direction:column;justify-content:center;min-height:220px}
+.podl{margin-top:12px;display:grid;gap:8px;max-height:min(60vh,620px);overflow:auto;padding:2px}
+.podl p{margin:0;padding:10px 13px;border-radius:14px;line-height:1.5;cursor:pointer;border:1.5px solid transparent;max-width:92%}
+.podl p b{display:block;font-size:12.5px;opacity:.8}
+.podl .al{background:var(--soft);justify-self:start}.podl .tm{background:var(--mint);justify-self:end}
+.podl p.on{border-color:var(--g);box-shadow:0 0 0 3px color-mix(in srgb,var(--g) 18%,transparent)}
 </style>
 </head>
 <body>
@@ -1980,7 +1999,8 @@ function chapterDialog(id) {
     <div class="opts"><button class="btn" data-k="full">Весь тест — ${n} ${plural(n, 'вопрос', 'вопроса', 'вопросов')}</button>
     ${sizes.map(x => `<button class="btn sec" data-k="${x}">${x} случайных</button>`).join('')}
     <button class="btn ghost" data-k="mist">Перерешать мои ошибки в этой главе</button><a class="btn ghost" href="#journal?ch=${id}&st=all" data-k="jr">Журнал ошибок этой главы</a></div>
-    <div id="cmat"></div><h3 style="margin:20px 0 6px">Мои результаты по темам</h3><div id="tp">${loading()}</div>`, (d, close) => {
+    <div id="cnb"></div><div id="cmat"></div><h3 style="margin:20px 0 6px">Мои результаты по темам</h3><div id="tp">${loading()}</div>`, (d, close) => {
+    nbLoad().then(s => { const el = $('#cnb', d); if (el && s.has(id)) { el.innerHTML = `<a class="btn sec full nbgo" href="#nb?ch=${id}" style="margin-top:12px">📒 Блокнот главы<small>конспект · карта · подкаст · вопросы к тексту</small></a>`; $('a', el).onclick = () => close(); } });
     chapterMaterials($('#cmat', d), id);
     soft(sb.rpc('my_topic_stats', { p_chapter: id }), null).then(rows => { const el = $('#tp', d); if (el) el.innerHTML = topicList(rows, false); });
     $$('[data-k]', d).forEach(b => b.onclick = () => {
@@ -1991,6 +2011,184 @@ function chapterDialog(id) {
       else startTest({ mode: 'random', chapterIds: [id], count: +k, title: `${chTitle(id)} · ${k} случайных` });
     });
   });
+}
+
+// ================== Блокнот главы (как NotebookLM) ==================
+// Конспект, карта понятий, карточки, тест, вопросы к параграфу и подкаст. Источник — текст учебника в chapter_texts;
+// AI (функция «ai») делает конспект, карту и сценарий подкаста один раз и кладёт в chapter_notes — дальше всем бесплатно.
+let nbSet = null;                               // главы, у которых есть текст учебника
+const nbChat = {};                              // история вопросов по главам — до перезагрузки страницы
+async function nbLoad() { if (!nbSet) nbSet = new Set(((await soft(sb.rpc('notebook_chapters'), [])) || []).map(Number)); return nbSet; }
+const NB_TABS = [['sum', '📝 Конспект'], ['map', '🧠 Карта'], ['fc', '🃏 Карточки'], ['test', '✅ Тест'], ['ask', '💬 Вопросы'], ['pod', '🎧 Подкаст']];
+
+function mindmapHtml(m) {
+  const kids = n => (n.c || []).map(x => `<li><span>${esc(x.t)}</span>${x.c?.length ? `<ul>${kids(x)}</ul>` : ''}</li>`).join('');
+  return `<div class="mm"><div class="mmr">${esc(m.t)}</div><div class="mmg">${(m.c || []).map((b, i) => `<section class="mmb" style="--h:${(i * 57 + 150) % 360}"><h4>${esc(b.t)}</h4>${b.c?.length ? `<ul>${kids(b)}</ul>` : ''}</section>`).join('')}</div></div>`;
+}
+
+async function notebookView(id) {
+  const view = shell('tests', loading());
+  speechSynthesis?.cancel?.();
+  try {
+    if (!allChapters.length) await loadChapters();
+    const ch = allChapters.find(c => c.id === id);
+    if (!ch || (ch.draft && !me.is_admin)) { view.innerHTML = `<div class="empty">Глава не найдена.<br><br><a class="btn sec" href="#tests">К тестам</a></div>`; return; }
+    await Promise.all([nbLoad(), aiLoadUsage()]);
+    let notes = (await soft(sb.from('chapter_notes').select('summary,mindmap,podcast').eq('chapter_id', id).maybeSingle(), null)) || {};
+    const hasText = nbSet.has(id), crs = courseById(id);
+    let tab = store.get('tb_nbtab') || 'sum';
+    view.innerHTML = `<a href="#tests" class="small">← Тесты</a>
+      <div class="small muted" style="margin-top:10px">${crs === 'campbell' ? '' : esc(COURSES[crs].t) + ' · '}Глава ${chNo(id)} · блокнот</div><h1 style="margin:4px 0 6px">${esc(ch.title)}</h1>
+      <p class="small muted" style="margin:0 0 12px">Всё по тексту учебника: конспект, карта понятий, карточки, тест, вопросы к параграфу и подкаст. <span data-ai-left></span></p>
+      <div class="seg nbtabs" role="tablist">${NB_TABS.map(([k, t]) => `<button role="tab" data-t="${k}">${t}</button>`).join('')}</div><div id="nbb" style="margin-top:14px"></div>`;
+    aiUsageChip();
+    const box = $('#nbb', view);
+    const regen = what => me.is_admin ? `<button class="lnk small" data-re="${what}">↻ пересоздать (админ)</button>` : '';
+    const noText = `<div class="card"><p style="margin:0">Для этой главы пока нет текста учебника — AI-функции блокнота недоступны. Карточки и тест работают.</p></div>`;
+    // кнопка «сделать через AI» → ответ → перерисовка вкладки
+    const make = async (btn, action, fresh = false) => {
+      btn.disabled = true; btn.innerHTML = '<span class="spin" style="width:16px;height:16px;margin:0"></span> AI читает параграф…';
+      try {
+        const r = await aiCall(action, { chapter_id: id, fresh });
+        if (action === 'notes') Object.assign(notes, { summary: r.summary, mindmap: r.mindmap }); else notes.podcast = r.lines;
+        draw();
+      } catch (e) { btn.disabled = false; btn.textContent = 'Попробовать ещё раз'; btn.insertAdjacentHTML('afterend', aiErr(e)); }
+    };
+    const bindRe = () => $$('[data-re]', box).forEach(b => b.onclick = () => make(b, b.dataset.re, true));
+    const tabs = {
+      sum() {
+        if (!hasText) return box.innerHTML = noText;
+        if (!notes.summary) { box.innerHTML = `<div class="card"><p style="margin-top:0">Конспекта ещё нет. AI прочитает параграф и сделает конспект и карту понятий — один раз для всех.</p><button class="btn" id="mk">📝 Сделать конспект</button></div>`; $('#mk', box).onclick = e => make(e.currentTarget, 'notes'); return; }
+        box.innerHTML = `<div class="nbsum">${md(notes.summary)}</div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="small muted">Конспект сделал AI по учебнику — сверяйся с книгой.</span>${regen('notes')}</div>`; bindRe();
+        $$('.nbsum p', box).forEach(p => { const b = p.querySelector('b'); if (b && b.textContent.trim() === p.textContent.trim()) p.classList.add('h'); });
+      },
+      map() {
+        if (!hasText) return box.innerHTML = noText;
+        if (!notes.mindmap) { box.innerHTML = `<div class="card"><p style="margin-top:0">Карта понятий появится вместе с конспектом.</p><button class="btn" id="mk">🧠 Сделать карту и конспект</button></div>`; $('#mk', box).onclick = e => make(e.currentTarget, 'notes'); return; }
+        box.innerHTML = mindmapHtml(notes.mindmap) + `<div class="row" style="justify-content:flex-end;margin-top:8px">${regen('notes')}</div>`; bindRe();
+      },
+      async fc() {
+        box.innerHTML = loading();
+        const dk = (await soft(sb.from('decks').select('id,title').eq('chapter_id', id).order('id'), [])) || [];
+        const cards = dk.length ? await fetchAll(() => sb.from('cards').select('id,front,back,ord').in('deck_id', dk.map(d => d.id)).order('ord')) : [];
+        if (!cards.length) { box.innerHTML = `<div class="empty">У этой главы пока нет карточек.</div>`; return; }
+        let i = 0, flip = false; const order = cards.map((_, k) => k);
+        const show = () => {
+          const c = cards[order[i]];
+          $('#fcx', box).innerHTML = `<div class="qbody">${clean(c.front)}</div>${flip ? `<hr><div class="qbody">${clean(c.back)}</div>` : '<p class="small muted" style="margin:14px 0 0">нажми, чтобы перевернуть</p>'}`;
+          $('#fcn', box).textContent = `${i + 1} / ${cards.length}`;
+        };
+        box.innerHTML = `<div class="fc nbfc" id="fcx" role="button" tabindex="0"></div>
+          <div class="fcbar row" style="justify-content:center;gap:8px"><button class="btn sec sm" id="fcp">←</button><span class="small muted" id="fcn"></span><button class="btn sec sm" id="fcf">→</button><button class="btn ghost sm" id="fcs">🔀 перемешать</button></div>
+          <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="fcl">Учить с повторением (в «Карточках»)</button></div>`;
+        const go = d => { i = (i + d + cards.length) % cards.length; flip = false; show(); };
+        $('#fcx', box).onclick = () => { flip = !flip; show(); };
+        $('#fcx', box).onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip = !flip; show(); } else if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); };
+        $('#fcp', box).onclick = () => go(-1); $('#fcf', box).onclick = () => go(1);
+        $('#fcs', box).onclick = () => { shuffle(order); i = 0; flip = false; show(); };
+        $('#fcl', box).onclick = () => studyView(dk.map(d => d.id), dk[0].title);
+        show();
+      },
+      test() {
+        const n = Number(cstats[id]?.with_answers || 0);
+        if (!n) { box.innerHTML = `<div class="empty">В этой главе пока нет вопросов с ответами.</div>`; return; }
+        box.innerHTML = `<div class="card"><p style="margin-top:0">Вопросов с ответами: ${n}.</p><div class="opts">
+          <button class="btn" data-k="full">Весь тест — ${n} ${plural(n, 'вопрос', 'вопроса', 'вопросов')}</button>${n > 10 ? `<button class="btn sec" data-k="10">10 случайных</button>` : ''}
+          <button class="btn ghost" data-k="mist">Перерешать мои ошибки</button></div></div>`;
+        $$('[data-k]', box).forEach(b => b.onclick = () => {
+          const k = b.dataset.k;
+          if (k === 'full') startTest({ mode: 'chapter', chapterIds: [id], count: 0, title: chTitle(id) });
+          else if (k === 'mist') startTest({ mode: 'journal', jStatus: 'open', chapterIds: [id], count: 0, title: `Перерешать ошибки · ${chTitle(id)}` });
+          else startTest({ mode: 'random', chapterIds: [id], count: +k, title: `${chTitle(id)} · ${k} случайных` });
+        });
+      },
+      ask() {
+        if (!hasText) return box.innerHTML = noText;
+        const msgs = nbChat[id] = nbChat[id] || [];
+        box.innerHTML = `<section class="card chatc"><div class="chat" id="chat"></div>
+          <div class="sugg" id="sugg">${['Объясни главное простыми словами', 'Какие числа и факты отсюда стоит запомнить?', 'Задай мне 3 вопроса на понимание', 'Что здесь чаще всего путают?'].map(s => `<button class="chip" data-sg="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+          <form class="chatf" id="chatf"><textarea id="chatq" rows="2" maxlength="1500" placeholder="Спроси что-нибудь по этому параграфу…" aria-label="Вопрос"></textarea><button class="btn" id="chats" aria-label="Отправить">➤</button></form>
+          <div class="row" style="justify-content:space-between"><span class="small muted">AI отвечает по тексту учебника. Каждое сообщение — 1 запрос.</span><button class="lnk small" id="chatc">очистить</button></div></section>`;
+        const chat = $('#chat', box), q = $('#chatq', box);
+        const drawChat = () => {
+          chat.innerHTML = msgs.length ? msgs.map(m => `<div class="msg ${m.role}">${m.role === 'model' ? md(m.text) : esc(m.text)}</div>`).join('') : `<p class="small muted" style="text-align:center;margin:18px 0">Задай вопрос по параграфу или выбери подсказку ниже.</p>`;
+          $('#sugg', box).hidden = msgs.length > 0; chat.scrollTop = 1e9;
+        };
+        const send = async text => {
+          text = text.trim(); if (!text) return;
+          msgs.push({ role: 'user', text }); q.value = ''; drawChat();
+          chat.insertAdjacentHTML('beforeend', `<div class="msg model"><span class="spin"></span></div>`); chat.scrollTop = 1e9;
+          $('#chats', box).disabled = true;
+          try { const r = await aiCall('ask', { chapter_id: id, messages: msgs.slice() }); msgs.push({ role: 'model', text: r.text }); }
+          catch (e) { msgs.pop(); q.value = text; toast(e.message); }
+          if (!box.isConnected) return;
+          $('#chats', box).disabled = false; drawChat();
+        };
+        $('#chatf', box).onsubmit = e => { e.preventDefault(); send(q.value); };
+        q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(hover:none)').matches) { e.preventDefault(); send(q.value); } };
+        $$('[data-sg]', box).forEach(b => b.onclick = () => send(b.dataset.sg));
+        $('#chatc', box).onclick = () => { msgs.length = 0; drawChat(); };
+        drawChat();
+      },
+      pod() {
+        if (!hasText) return box.innerHTML = noText;
+        if (!('speechSynthesis' in window)) { box.innerHTML = `<div class="card">Этот браузер не умеет читать текст вслух. Открой сайт в Chrome, Edge или Safari.</div>`; return; }
+        if (!notes.podcast?.length) { box.innerHTML = `<div class="card"><p style="margin-top:0">Подкаст — разговор двух ведущих, Алии и Тимура, по этому параграфу (4–6 минут). AI пишет сценарий один раз, а браузер читает его вслух.</p><button class="btn" id="mk">🎧 Сделать подкаст</button></div>`; $('#mk', box).onclick = e => make(e.currentTarget, 'podcast'); return; }
+        podcastPlayer(box, notes.podcast, regen('podcast')); bindRe();
+      },
+    };
+    const draw = () => {
+      if (!box.isConnected) return;
+      speechSynthesis?.cancel?.();
+      $$('.nbtabs button', view).forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+      tabs[tab]();
+    };
+    $$('.nbtabs button', view).forEach(b => b.onclick = () => { tab = b.dataset.t; store.set('tb_nbtab', tab); draw(); });
+    if (!tabs[tab]) tab = 'sum';
+    draw();
+  } catch (e) { fail(view, e); }
+}
+
+// Подкаст: сценарий читает встроенный синтез речи браузера, у ведущих разные голоса (если в системе их несколько)
+function podcastPlayer(box, lines, extra = '') {
+  const S = speechSynthesis;
+  const ru = () => S.getVoices().filter(v => /^ru/i.test(v.lang));
+  let rate = store.get('tb_podrate') || 1, idx = 0, playing = false, token = 0;
+  box.innerHTML = `<div class="card pod"><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="pp">▶ Слушать</button><button class="btn ghost sm" id="ps">⏹</button>
+      <span class="row" style="margin-left:auto;gap:6px;flex-wrap:nowrap"><label class="small muted" for="pr">скорость</label><select id="pr" style="width:auto;margin:0">${[0.8, 0.9, 1, 1.15, 1.3, 1.5].map(x => `<option value="${x}" ${x === rate ? 'selected' : ''}>${x}×</option>`).join('')}</select></span></div>
+    <p class="small muted" id="pv" style="margin:10px 0 0"></p></div>
+    <div class="podl">${lines.map((l, i) => `<p data-i="${i}" class="${l.s === 'Тимур' ? 'tm' : 'al'}"><b>${esc(l.s)}</b> ${esc(l.t)}</p>`).join('')}</div>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="small muted">Нажми на реплику, чтобы слушать с неё.</span>${extra}</div>`;
+  const vnote = () => { const v = ru(); $('#pv', box).textContent = !v.length ? 'В системе не нашёлся русский голос — браузер прочитает как сможет. На телефоне можно добавить русский голос в настройках речи.' : v.length < 2 ? 'Русский голос один — ведущие различаются высотой голоса.' : ''; };
+  vnote(); S.onvoiceschanged = vnote;
+  const mark = () => $$('.podl p', box).forEach(p => p.classList.toggle('on', playing && +p.dataset.i === idx));
+  const say = () => {
+    if (!box.isConnected) { S.cancel(); return; }
+    if (idx >= lines.length) { playing = false; idx = 0; btn(); mark(); return; }
+    const l = lines[idx], v = ru(), my = token;
+    const tim = l.s === 'Тимур';
+    // длинные реплики режем по предложениям: Chrome обрывает слишком длинные фразы
+    const parts = l.t.match(/[^.!?…]+[.!?…]*\s*/g) || [l.t];
+    parts.forEach((t, k) => {
+      const u = new SpeechSynthesisUtterance(t.trim());
+      u.lang = 'ru-RU'; u.rate = rate;
+      const voice = v.length > 1 ? v[tim ? 1 : 0] : v[0]; if (voice) u.voice = voice;
+      u.pitch = v.length > 1 ? 1 : tim ? 0.8 : 1.25;
+      if (k === parts.length - 1) u.onend = () => { if (my === token && playing) { idx++; mark(); say(); } };
+      S.speak(u);
+    });
+    mark(); box.querySelector(`.podl p[data-i="${idx}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
+  const btn = () => { $('#pp', box).textContent = playing ? (S.paused ? '▶ Продолжить' : '⏸ Пауза') : '▶ Слушать'; };
+  const start = i => { token++; S.cancel(); idx = i; playing = true; btn(); say(); };
+  $('#pp', box).onclick = () => {
+    if (!playing) start(idx);
+    else if (S.paused) { S.resume(); } else { S.pause(); }
+    setTimeout(btn, 50);
+  };
+  $('#ps', box).onclick = () => { token++; S.cancel(); playing = false; idx = 0; btn(); mark(); };
+  $('#pr', box).onchange = e => { rate = +e.target.value; store.set('tb_podrate', rate); if (playing) start(idx); };
+  $$('.podl p', box).forEach(p => p.onclick = () => start(+p.dataset.i));
 }
 
 function mixDialog(exam) {
@@ -3420,6 +3618,7 @@ function route() {
   flushNotes();
   const [h0, qstr] = location.hash.slice(1).split('?'); const h = h0 || 'home';
   if (h !== 'test') clearInterval(timerId);
+  if (h !== 'nb' && window.speechSynthesis) speechSynthesis.cancel();
   if (h === 'test') return testView();
   if (h !== 'home' && h !== 'test' && store.get(testKey()) && !route.warned) { route.warned = true; toast('У тебя есть незаконченный тест — он ждёт на «Обзоре».'); }
   if (h === 'journal') return journalView(new URLSearchParams(qstr || ''));
@@ -3429,6 +3628,7 @@ function route() {
   if (h === 'olymp') return olympView();
   if (h === 'mat') return materialsView();
   if (h === 'ai') return aiView();
+  if (h === 'nb') return notebookView(Number(new URLSearchParams(qstr || '').get('ch')));
   if (h === 'search') return searchView(qstr ? new URLSearchParams(qstr).get('q') || '' : '');
   if (h === 'build') return builderView();
   if (h === 'timer') return timerView();
