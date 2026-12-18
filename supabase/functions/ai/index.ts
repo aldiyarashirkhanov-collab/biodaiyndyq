@@ -42,29 +42,53 @@ ${(q.options || []).map(o => `${o.l}) ${plain(o.h)}`).join('\n')}${withAnswer ? 
 // ---------- Gemini ----------
 type Part = { text: string };
 type Msg = { role: 'user' | 'model'; parts: Part[] };
+// Общий дедлайн на все модели и круги: Edge Function убивают на 150 с, и тогда лимит не возвращается (ai_refund не успевает).
+const DEADLINE_MS = Number(env('AI_DEADLINE_MS') || 110000), FETCH_MS = 60000;
+const noThinking = new Set<string>();           // модели, которые отказались от thinkingConfig
+// У flash-моделей «размышление» выключаем: ответ в разы быстрее, а для конспектов и объяснений его хватает.
+const thinkCfg = (model: string) => /flash/i.test(model) && !/2\.0/.test(model) && !noThinking.has(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {};
+const logAi = (what: string, info: Record<string, unknown>) => console.error(JSON.stringify({ at: 'gemini', what, ...info }));
 async function gemini(system: string, contents: Msg[], opts: { json?: boolean; temperature?: number } = {}): Promise<{ text: string; model: string }> {
   const key = env('GEMINI_API_KEY');
   if (!key) throw new AiError('AI ещё не настроен: админ должен добавить секрет GEMINI_API_KEY в Supabase', 503);
-  // Если модель перегружена или упёрлась в минутный лимит — пробуем следующую; два круга с паузой
+  const t0 = Date.now(), left = () => DEADLINE_MS - (Date.now() - t0);
+  // Если модель перегружена или упёрлась в минутный лимит — пробуем следующую; два круга с паузой, но не дольше дедлайна
   let last: AiError | null = null;
   const busy = new AiError('Gemini сейчас перегружен. Попробуй ещё раз через минуту.', 503);
+  const slow = new AiError('AI отвечает слишком долго. Попробуй ещё раз через минуту (запрос не списан).', 504);
   for (let round = 0; round < 2; round++) {
-    if (round) await new Promise(r => setTimeout(r, 2000));
+    if (round) { if (left() < Math.min(15000, DEADLINE_MS / 4)) break; await new Promise(r => setTimeout(r, 2000)); }
     for (const model of MODELS) {
-      let r: Response;
+      if (left() < Math.min(5000, DEADLINE_MS / 10)) { last = last && last.status !== 502 ? last : slow; break; }
+      const tm = Math.min(FETCH_MS, left());
+      const call = (cfg: object) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        signal: AbortSignal.timeout(tm),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents,
+          generationConfig: { temperature: opts.temperature ?? 0.4, maxOutputTokens: 8192, ...(opts.json ? { responseMimeType: 'application/json' } : {}), ...cfg },
+        }),
+      });
+      const ts = Date.now();
+      // deno-lint-ignore no-explicit-any
+      let r: Response, j: any;
       try {
-        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: system }] },
-            contents,
-            generationConfig: { temperature: opts.temperature ?? 0.4, maxOutputTokens: 8192, ...(opts.json ? { responseMimeType: 'application/json' } : {}) },
-          }),
-        });
-      } catch { last = busy; continue; }
-      const j = await r.json().catch(() => null);
+        r = await call(thinkCfg(model));
+        j = await r.json().catch(() => null);
+        // модель не принимает thinkingConfig — запоминаем и повторяем без него
+        if (r.status === 400 && /thinking/i.test(String(j?.error?.message || '')) && !noThinking.has(model)) {
+          noThinking.add(model); logAi('no-thinking-config', { model, err: j?.error?.message });
+          r = await call({}); j = await r.json().catch(() => null);
+        }
+      } catch (e) {
+        const timeout = e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError');
+        logAi(timeout ? 'timeout' : 'fetch-failed', { model, ms: Date.now() - ts, err: String(e) });
+        last = timeout ? slow : busy; continue;
+      }
       const em = String(j?.error?.message || '');
+      if (!r.ok) logAi('http', { model, status: r.status, ms: Date.now() - ts, err: em.slice(0, 300) });
       if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(em))) { last = last || new AiError('Модель Gemini не найдена: ' + model, 502); continue; }
       if (r.status === 400 && /api key/i.test(em)) throw new AiError('Ключ Gemini не подходит — админ должен проверить секрет GEMINI_API_KEY', 503);
       if (r.status === 429) { last = new AiError('Бесплатный лимит Gemini на эту минуту закончился. Попробуй через минуту.', 429); continue; }
@@ -72,13 +96,14 @@ async function gemini(system: string, contents: Msg[], opts: { json?: boolean; t
       if (!r.ok) throw new AiError('Gemini: ' + (em || 'ошибка ' + r.status), 502);
       const parts = j?.candidates?.[0]?.content?.parts || [];
       const text = parts.filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text || '').join('').trim();
-      if (!text) throw new AiError('Gemini не дал ответа (возможно, сработал фильтр). Попробуй ещё раз.', 502);
+      if (!text) { logAi('empty', { model, finish: j?.candidates?.[0]?.finishReason, block: j?.promptFeedback?.blockReason }); throw new AiError('Gemini не дал ответа (возможно, сработал фильтр). Попробуй ещё раз.', 502); }
       return { text, model };
     }
     if (last?.status === 502) break; // ни одной модели не нашлось — второй круг не поможет
   }
   throw last || new AiError('Нет доступной модели Gemini', 502);
 }
+export { gemini }; // для теста таймаутов (test/gemini-timeout.test.ts)
 function parseJson<T>(s: string): T {
   const m = s.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
   return JSON.parse(m) as T;
@@ -276,6 +301,7 @@ const NB = `Ты — учитель биологии и тренер школь�
 подписи к рисункам и вопросы к параграфу — восстанавливай смысл, но не добавляй фактов, которых в тексте нет.
 Пиши по-русски, просто, научно точно. Ключевые термины выделяй **жирным**. Без заголовков с #, без таблиц.`;
 const MAXSRC = 5;
+const STUDIO_SRC = 60000; // конспект, подкаст, видео и отчёты по нескольким параграфам: не больше 60 тыс. знаков текста на все
 type MapNode = { t: string; c?: MapNode[] };
 function cleanMap(n: unknown, depth = 0): MapNode | null {
   const o = n as { t?: unknown; text?: unknown; c?: unknown; children?: unknown };
@@ -293,13 +319,13 @@ function srcIds(b: { chapter_id?: unknown; chapter_ids?: unknown }): number[] {
   if (ids.length > MAXSRC) throw new AiError(`Можно выбрать не больше ${MAXSRC} источников`, 400);
   return ids;
 }
-async function sources(c: Ctx, ids: number[]): Promise<Src[]> {
+async function sources(c: Ctx, ids: number[], total = 100000): Promise<Src[]> {
   const [{ data: chs, error: e1 }, { data: txs, error: e2 }] = await Promise.all([
     c.admin.from('chapters').select('id,title,draft').in('id', ids),
     c.admin.from('chapter_texts').select('chapter_id,body').in('chapter_id', ids),
   ]);
   if (e1 || e2) throw e1 || e2;
-  const per = Math.min(30000, Math.floor(100000 / ids.length));
+  const per = Math.min(30000, Math.floor(total / ids.length));
   return ids.map(id => {
     const ch = (chs || []).find((x: { id: number }) => x.id === id), tx = (txs || []).find((x: { chapter_id: number }) => x.chapter_id === id);
     if (!ch) throw new AiError('Глава не найдена', 404);
@@ -330,7 +356,7 @@ const fresh = (c: Ctx, b: { fresh?: boolean }) => !!(b.fresh && c.isAdmin);
 async function notes(c: Ctx, b: { chapter_id?: number; chapter_ids?: number[]; fresh?: boolean }) {
   const ids = srcIds(b), hit = await noteRow(c, ids);
   if (hit?.summary && hit?.mindmap && !fresh(c, b)) return { summary: hit.summary, mindmap: hit.mindmap, cached: true };
-  const ss = await sources(c, ids);
+  const ss = await sources(c, ids, STUDIO_SRC);
   const { res, left } = await withCharge(c, async () => {
     const r = await gemini(NB, [{ role: 'user', parts: [{ text: `${srcBlock(ss)}
 
@@ -387,7 +413,7 @@ async function podcast(c: Ctx, b: { chapter_id?: number; chapter_ids?: number[];
   const ids = srcIds(b), fmt = POD[b.format || ''] ? String(b.format) : 'deep', hit = await noteRow(c, ids);
   const cachedLines = fmt === 'deep' ? hit?.podcast : hit?.reports?.['pod_' + fmt];
   if (cachedLines && !fresh(c, b)) return { lines: cachedLines, cached: true };
-  const ss = await sources(c, ids);
+  const ss = await sources(c, ids, STUDIO_SRC);
   const { res, left } = await withCharge(c, async () => {
     const r = await gemini(NB, [{ role: 'user', parts: [{ text: `${srcBlock(ss)}
 
@@ -411,7 +437,7 @@ type Slide = { title: string; points: string[]; emoji: string; say: string };
 async function video(c: Ctx, b: { chapter_id?: number; chapter_ids?: number[]; fresh?: boolean }) {
   const ids = srcIds(b), hit = await noteRow(c, ids);
   if (hit?.video && !fresh(c, b)) return { ...(hit.video as object), cached: true };
-  const ss = await sources(c, ids);
+  const ss = await sources(c, ids, STUDIO_SRC);
   const { res, left } = await withCharge(c, async () => {
     const r = await gemini(NB, [{ role: 'user', parts: [{ text: `${srcBlock(ss)}
 
@@ -451,7 +477,7 @@ async function report(c: Ctx, b: { chapter_id?: number; chapter_ids?: number[]; 
   const prompt = String(b.prompt || '').trim().slice(0, 600);
   if (custom && prompt.length < 5) throw new AiError('Опиши, какой отчёт нужен', 400);
   if (!custom) { const hit = await noteRow(c, ids); const t = hit?.reports?.[kind]; if (typeof t === 'string' && !fresh(c, b)) return { text: t, cached: true }; }
-  const ss = await sources(c, ids);
+  const ss = await sources(c, ids, STUDIO_SRC);
   const { res, left } = await withCharge(c, () => gemini(NB, [{ role: 'user', parts: [{ text: `${srcBlock(ss)}
 
 Сделай по ${topicOf(ss)} документ. ${custom ? `Что нужно ученику: «${prompt}». Если просьба не про биологию и не про эти тексты — вежливо откажи одной фразой.` : REPORT[kind]}
@@ -483,7 +509,7 @@ export async function handle(req: Request): Promise<Response> {
     return out(await act[b.action](c, b));
   } catch (e) {
     const status = e instanceof AiError ? e.status : 500;
-    if (!(e instanceof AiError)) console.error(e);
+    if (!(e instanceof AiError) || status >= 500) console.error(JSON.stringify({ at: 'handle', status, err: e instanceof Error ? e.message : String(e) }));
     return out({ error: e instanceof Error ? e.message : String(e) }, status);
   }
 }
