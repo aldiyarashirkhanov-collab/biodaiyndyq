@@ -435,6 +435,7 @@ a.tbtn{display:grid;place-items:center;color:var(--ink);text-decoration:none}
 .stli .dot{width:10px;height:10px;border-radius:50%;background:#2ecc71;box-shadow:0 0 0 4px rgba(46,204,113,.2);animation:stp 1.6s infinite}
 @keyframes stp{50%{box-shadow:0 0 0 7px rgba(46,204,113,.05)}}
 .stli.me{border-color:var(--g);background:var(--mint)}
+.sttfix{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin-top:6px}.sttfix label{display:block;margin:0 0 4px}
 .stli .rk{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--soft);flex:none}
 .rk.r1{background:light-dark(#0b7a5a,#ffd54a);color:light-dark(#fff,#4a3800)}.rk.r2{background:#d6dde3;color:#334}.rk.r3{background:#f0b48a;color:#4a2400}
 .sdot{width:12px;height:12px;border-radius:50%;flex:none;border:0;padding:0}.sdot.big{width:28px;height:28px;cursor:pointer}
@@ -1620,10 +1621,11 @@ function stRules(s) {
   }
   return { changed: changed || done, done, msg };
 }
-async function stFinish(s, auto) {
+async function stFinish(s, auto, fixSec) {
   if (s.runFrom) stCut(s, Date.now());
   stSet(null); stLiveOff(); stWakeLock(false);
-  const sec = Math.floor(s.acc || 0);
+  const real = Math.floor(s.acc || 0), sec = fixSec != null ? Math.min(real, Math.floor(fixSec)) : real;
+  if (sec < real) s.lastAt = (s.lastAt || Date.now()) - (real - sec) * 1000; // исправил время: конец сдвигается раньше
   if (sec < 60) { toast('Меньше минуты — не сохраняю'); return false; }
   const job = { p_subject: s.sid || null, p_started: new Date(s.started).toISOString(), p_ended: new Date(Math.max(s.lastAt || 0, s.started + sec * 1000)).toISOString(), p_seconds: Math.min(sec, ST_MAX), p_mode: s.mode };
   store.set(stQKey(), [...(store.get(stQKey()) || []), job]);
@@ -1692,7 +1694,7 @@ async function stLoadSessions(days) {
   const since = new Date(); since.setHours(0, 0, 0, 0); since.setDate(since.getDate() - days);
   const out = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await sb.from('study_sessions').select('id,subject_id,subject_name,mode,started_at,seconds').gte('started_at', since.toISOString()).order('started_at', { ascending: false }).range(from, from + 999);
+    const { data, error } = await sb.from('study_sessions').select('id,subject_id,subject_name,mode,started_at,ended_at,seconds').gte('started_at', since.toISOString()).order('started_at', { ascending: false }).range(from, from + 999);
     if (error) throw error; out.push(...data); if (data.length < 1000) break;
   }
   return out;
@@ -1786,7 +1788,8 @@ async function timerView(tab) {
           <div class="stweek">${week.map(x => `<div class="${dayKey(x.d) === dayKey(t0) ? 'td' : ''}" title="${fmtDur(x.s)}"><em style="height:${Math.round(100 * x.s / wMax)}%" class="${x.s >= goal ? 'ok' : ''}"></em><small>${x.d.toLocaleDateString('ru-RU', { weekday: 'short' })}</small></div>`).join('')}<i class="gl" style="bottom:calc(22px + ${Math.round(100 * goal / wMax)}% * .78)" title="цель"></i></div></div>
         <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">Календарь занятий</h3><span class="small muted">всего ${fmtH(sessions.reduce((a, x) => a + x.seconds, 0))} за год</span></div>
           <div class="hmph">${stHeatmap(days, 22)}</div><div class="hmtab">${stHeatmap(days, 53)}</div></div>
-        ${sessions.length ? `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px">Последние сессии</h3><div class="list">${sessions.slice(0, 8).map(x => `<div class="li stli"><span class="sdot" style="background:${color(x.subject_id)}"></span><div class="grow"><b>${esc(x.subject_name || 'Без предмета')}</b><div class="small muted">${new Date(x.started_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${x.mode === 'pomodoro' ? ' · помодоро' : ''}</div></div><b>${fmtDur(x.seconds)}</b><button class="btn sm ghost" data-del="${x.id}" aria-label="Удалить сессию">✕</button></div>`).join('')}</div></div>` : ''}`}</div>`;
+        ${sessions.length ? `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px">Последние сессии</h3><div class="list">${sessions.slice(0, 8).map(x => `<div class="li stli"><span class="sdot" style="background:${color(x.subject_id)}"></span><div class="grow"><b>${esc(x.subject_name || 'Без предмета')}</b><div class="small muted">${new Date(x.started_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${x.mode === 'pomodoro' ? ' · помодоро' : ''}</div></div><b>${fmtDur(x.seconds)}</b><button class="btn sm ghost" data-ed="${x.id}" aria-label="Исправить время" title="Исправить время">✎</button><button class="btn sm ghost" data-del="${x.id}" aria-label="Удалить сессию">✕</button></div>`).join('')}</div>
+          <p class="small muted" style="margin:8px 0 0">✎ — исправить время, если забыл выключить таймер.</p></div>` : ''}`}</div>`;
 
   const drawBtns = () => {
     const st = stGet(), b = $('#stbtns', view); if (!b) return;
@@ -1800,7 +1803,15 @@ async function timerView(tab) {
     });
     $('#stpz', b) && ($('#stpz', b).onclick = () => { stPause(); drawBtns(); stTick(); });
     $('#strs', b) && ($('#strs', b).onclick = () => { stResume(); drawBtns(); stTick(); });
-    $('#stend', b) && ($('#stend', b).onclick = async () => { const st2 = stGet(); if (!st2) return; if (stNow(st2) >= 60 && !(await confirmBox(`Закончить и сохранить ${fmtDur(stNow(st2))}?`, 'Сохранить'))) return; await stFinish(stGet() || st2); timerView(); });
+    $('#stend', b) && ($('#stend', b).onclick = async () => {
+      const st2 = stGet(); if (!st2) return;
+      if (stNow(st2) < 60) { await stFinish(st2); return timerView(); }
+      const cut = stCut({ ...st2 }, Date.now()), sec = Math.floor(cut.acc || 0);
+      const fix = await stTimeDialog({ title: 'Закончить и сохранить?', sec, endMs: cut.lastAt || Date.now(), startMs: st2.started, ok: 'Сохранить',
+        note: 'Забыл выключить таймер? Уменьши время — сохранится только то, сколько ты реально занимался.' });
+      if (fix == null) return;
+      await stFinish(stGet() || st2, false, fix); timerView();
+    });
   };
   window.stRedraw = () => { if (document.body.contains(view)) { drawBtns(); stDrawClock(stGet()); } };
   drawBtns(); stDrawClock(s);
@@ -1819,10 +1830,51 @@ async function timerView(tab) {
   $('#stadd', view) && ($('#stadd', view).onclick = () => formDialog('Новый предмет', [['name', 'Название', 'text', { ph: 'Например: Генетика' }]], {}, v => v.name ? addSubject(v.name.slice(0, 40)) : (toast('Введи название'), false)));
   $('#stman', view) && ($('#stman', view).onclick = () => subjectsDialog(subjects));
   $('#stgoal', view).onclick = () => goalDialog(goal / 60);
+  $$('[data-ed]', view).forEach(b => b.onclick = async () => {
+    const x = sessions.find(y => y.id === +b.dataset.ed); if (!x) return;
+    const st0 = new Date(x.started_at).getTime(), en0 = x.ended_at ? new Date(x.ended_at).getTime() : st0 + x.seconds * 1000;
+    const fix = await stTimeDialog({ title: 'Исправить время', sec: x.seconds, startMs: st0, endMs: en0, ok: 'Сохранить',
+      note: `${x.subject_name ? esc(x.subject_name) + ' · ' : ''}${new Date(st0).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Время можно только уменьшить.` });
+    if (fix == null || fix === x.seconds) return;
+    const { error } = await sb.rpc('edit_study', { p_id: x.id, p_seconds: fix });
+    if (error) return toast(/too short/.test(error.message) ? 'Минимум 1 минута' : /too long/.test(error.message) ? 'Время можно только уменьшить' : error.message);
+    toast(`Исправлено: ${fmtDur(fix)}`); timerView('stats');
+  });
   $$('[data-del]', view).forEach(b => b.onclick = async () => {
     if (!(await confirmBox('Удалить эту сессию? Время пропадёт из статистики и рейтинга.', 'Удалить', true))) return;
     const { error } = await sb.from('study_sessions').delete().eq('id', +b.dataset.del); if (error) return toast(error.message); timerView('stats');
   });
+}
+// Исправление засечённого времени: «сколько занимался» или «во сколько закончил». Только в меньшую сторону.
+// Возвращает новые секунды или null (отмена).
+function stTimeDialog({ title, sec, startMs, endMs, ok, note }) {
+  const hm = ms => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  return new Promise(res => dialog(`<h2>${esc(title)}</h2>${note ? `<p class="small muted">${note}</p>` : ''}
+    <div class="sttfix"><div><label for="sth">Занимался</label><div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
+      <input id="sth" type="number" min="0" max="6" inputmode="numeric" value="${Math.floor(sec / 3600)}" style="width:70px"><span>ч</span>
+      <input id="stm" type="number" min="0" max="59" inputmode="numeric" value="${Math.floor(sec / 60) % 60}" style="width:70px"><span>мин</span></div></div>
+      <div><label for="ste">Закончил в</label><input id="ste" type="time" value="${hm(endMs)}" style="width:150px"></div></div>
+    <p class="small muted" id="stfn" style="margin:8px 0 0">Было: ${fmtDur(sec)} · начало в ${hm(startMs)}</p>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-n>Отмена</button><button class="btn" data-y>${esc(ok)}</button></div>`, (d, close) => {
+    const H = $('#sth', d), M = $('#stm', d), E = $('#ste', d), fn = $('#stfn', d);
+    const durSec = () => (Math.max(0, +H.value || 0) * 60 + Math.max(0, +M.value || 0)) * 60;
+    const show = v => { fn.textContent = `Было: ${fmtDur(sec)} · будет: ${fmtDur(v)}`; fn.style.color = v > sec || v < 60 ? 'var(--bad)' : ''; };
+    const fromDur = () => { const v = durSec(); E.value = hm(endMs - Math.max(0, sec - v) * 1000); show(v); };
+    const fromEnd = () => {
+      const [h, m] = (E.value || '').split(':').map(Number); if (isNaN(h) || isNaN(m)) return;
+      let e = new Date(startMs); e.setHours(h, m, 0, 0); e = e.getTime(); if (e < startMs - 60000) e += 86400000; // после полуночи
+      const v = Math.max(0, Math.round((sec - (endMs - e) / 1000) / 60) * 60); H.value = Math.floor(v / 3600); M.value = Math.floor(v / 60) % 60; show(v);
+    };
+    H.oninput = M.oninput = fromDur; E.oninput = E.onchange = fromEnd;
+    $('[data-n]', d).onclick = () => { close(); res(null); };
+    d.parentElement.addEventListener('click', e => { if (e.target === d.parentElement) res(null); });
+    $('[data-y]', d).onclick = () => {
+      let v = durSec();
+      if (v < 60) return toast('Минимум 1 минута');
+      if (v > sec + 59) return toast(`Больше ${fmtDur(sec)} поставить нельзя — время можно только уменьшить`);
+      close(); res(v === Math.floor(sec / 60) * 60 ? sec : Math.min(v, sec)); // не трогал минуты — оставляем как было
+    };
+  }));
 }
 function subjectsDialog(subjects) {
   dialog(`<h2>Мои предметы</h2><p class="small muted">Цвет — нажми на кружок. Удалённый предмет пропадёт из списка, но его время останется в статистике.</p>
