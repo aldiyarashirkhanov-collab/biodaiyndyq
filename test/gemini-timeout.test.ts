@@ -12,7 +12,16 @@ const silence = console.error; console.error = () => {};
 // 1) flash-модели получают thinkingBudget: 0
 globalThis.fetch = (async (_u: string, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return reply(200, good); }) as typeof fetch;
 let r = await gemini('sys', [{ role: 'user', parts: [{ text: 'q' }] }]);
-ok(r.text === 'ответ' && bodies[0].generationConfig.thinkingConfig?.thinkingBudget === 0, 'flash: thinkingBudget = 0');
+ok(r.text === 'ответ' && bodies[0].generationConfig.thinkingConfig?.thinkingBudget === 0, '2.5-flash: thinkingBudget = 0');
+
+// 1б) «invalid argument» на thinkingConfig (так отвечает flash-lite-latest) — повтор без него
+bodies.length = 0;
+globalThis.fetch = (async (u: string, init: RequestInit) => { const b = JSON.parse(String(init.body)); bodies.push({ u, b });
+  if (u.includes('gemini-2.5-flash:')) return reply(404, { error: { message: 'no longer available' } });
+  return b.generationConfig.thinkingConfig ? reply(400, { error: { message: 'Request contains an invalid argument.' } }) : reply(200, good); }) as typeof fetch;
+Deno.env.set('X', '1');
+r = await gemini('sys', [{ role: 'user', parts: [{ text: 'q' }] }]);
+ok(r.text === 'ответ' && r.model === 'gemini-flash-latest' && bodies[1].b.generationConfig.thinkingConfig?.thinkingLevel === 'low' && !bodies[2].b.generationConfig.thinkingConfig, '404 у 2.5 → следующая модель; «invalid argument» на thinkingLevel → повтор без него: ' + r.model);
 
 // 2) модель отвергла thinkingConfig — повтор без него
 bodies.length = 0; let n = 0;

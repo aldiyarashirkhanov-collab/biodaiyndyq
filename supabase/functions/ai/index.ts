@@ -6,7 +6,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const env = (k: string) => Deno.env.get(k) || '';
 const LIMIT = Number(env('AI_DAILY_LIMIT') || 30);
-const MODELS = [...new Set([env('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'].filter(Boolean))];
+// 2.0/2.5 Google отключил (404) — оставлены «-latest» и модели, которые API называет на замену; несуществующая модель стоит один быстрый 404
+const MODELS = [...new Set([env('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'].filter(Boolean))];
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -43,10 +44,11 @@ ${(q.options || []).map(o => `${o.l}) ${plain(o.h)}`).join('\n')}${withAnswer ? 
 type Part = { text: string };
 type Msg = { role: 'user' | 'model'; parts: Part[] };
 // Общий дедлайн на все модели и круги: Edge Function убивают на 150 с, и тогда лимит не возвращается (ai_refund не успевает).
-const DEADLINE_MS = Number(env('AI_DEADLINE_MS') || 110000), FETCH_MS = 60000;
+const DEADLINE_MS = Number(env('AI_DEADLINE_MS') || 110000), FETCH_MS = 45000;
 const noThinking = new Set<string>();           // модели, которые отказались от thinkingConfig
 // У flash-моделей «размышление» выключаем: ответ в разы быстрее, а для конспектов и объяснений его хватает.
-const thinkCfg = (model: string) => /flash/i.test(model) && !/2\.0/.test(model) && !noThinking.has(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {};
+// 2.5 — thinkingBudget: 0; новые (3.x и «-latest») — thinkingLevel: 'low'. Если модель настройку не примет (400) — повтор без неё.
+const thinkCfg = (model: string) => noThinking.has(model) || !/flash/i.test(model) ? {} : /2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : { thinkingConfig: { thinkingLevel: 'low' } };
 const logAi = (what: string, info: Record<string, unknown>) => console.error(JSON.stringify({ at: 'gemini', what, ...info }));
 async function gemini(system: string, contents: Msg[], opts: { json?: boolean; temperature?: number } = {}): Promise<{ text: string; model: string }> {
   const key = env('GEMINI_API_KEY');
@@ -75,10 +77,11 @@ async function gemini(system: string, contents: Msg[], opts: { json?: boolean; t
       // deno-lint-ignore no-explicit-any
       let r: Response, j: any;
       try {
-        r = await call(thinkCfg(model));
+        const cfg = thinkCfg(model);
+        r = await call(cfg);
         j = await r.json().catch(() => null);
-        // модель не принимает thinkingConfig — запоминаем и повторяем без него
-        if (r.status === 400 && /thinking/i.test(String(j?.error?.message || '')) && !noThinking.has(model)) {
+        // модель не принимает thinkingConfig («invalid argument» или про thinking) — запоминаем и повторяем без него
+        if (r.status === 400 && 'thinkingConfig' in cfg && !/api key|not found|unknown model/i.test(String(j?.error?.message || ''))) {
           noThinking.add(model); logAi('no-thinking-config', { model, err: j?.error?.message });
           r = await call({}); j = await r.json().catch(() => null);
         }
@@ -93,6 +96,7 @@ async function gemini(system: string, contents: Msg[], opts: { json?: boolean; t
       if (r.status === 400 && /api key/i.test(em)) throw new AiError('Ключ Gemini не подходит — админ должен проверить секрет GEMINI_API_KEY', 503);
       if (r.status === 429) { last = new AiError('Бесплатный лимит Gemini на эту минуту закончился. Попробуй через минуту.', 429); continue; }
       if (r.status >= 500 || /overloaded|high demand|unavailable|try again/i.test(em)) { last = busy; continue; }
+      if (r.status === 400) { last = last && last.status !== 502 ? last : new AiError('Gemini: ' + (em || 'ошибка 400'), 502); continue; } // другая модель может принять запрос
       if (!r.ok) throw new AiError('Gemini: ' + (em || 'ошибка ' + r.status), 502);
       const parts = j?.candidates?.[0]?.content?.parts || [];
       const text = parts.filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text || '').join('').trim();
