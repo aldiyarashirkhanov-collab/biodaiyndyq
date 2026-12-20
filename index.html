@@ -207,6 +207,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 @media(max-width:520px){.show-s{display:inline}}
 .seg.tabs4{display:grid;grid-template-columns:repeat(4,1fr)}.seg.tabs4 button{padding:8px 2px;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rl .li .grow{flex:1 1 220px}
+.pli{width:100%;border:0;cursor:pointer;font:inherit;color:inherit;flex-wrap:nowrap}.pli .grow{min-width:0}.pav{flex:none;width:40px;height:40px;border-radius:50%;background:var(--g2);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px}.pcard{display:flex;gap:12px;align-items:center;margin-bottom:16px}.pcard .pav{width:52px;height:52px;font-size:22px}.olg{margin-bottom:18px}
 
 /* ===== Журнал ошибок ===== */
 .bnav a{font-size:10.5px;letter-spacing:-.2px;padding:6px 0}.bnav a>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3329,34 +3330,63 @@ const olKey = t => String(t || '').toLowerCase().replace(/ё/g, 'е').replace(/s
 async function olResults(box) {
   const rows = await soft(sb.from('olympiad_results').select('*').order('held_on', { ascending: false }).limit(500), null);
   if (rows == null) { box.innerHTML = NO_DB3; return; }
-  const { data: us } = await sb.from('profiles').select('id,display_name');
-  const name = {}; (us || []).forEach(u => name[u.id] = u.display_name);
-  let mine = store.get('tb_rmine') || false, ol = '';
-  const names = [...OL_MAIN, ...new Set(rows.map(r => r.title).filter(t => t && !OL_MAIN.some(m => olKey(t).startsWith(olKey(m)))))];
-  const draw = () => {
-    const list = rows.filter(r => (!mine || r.user_id === me.id) && (!ol || olKey(r.title).startsWith(olKey(ol))));
-    box.innerHTML = `<div class="row" style="margin-bottom:10px"><button class="btn" id="add">+ Мой результат</button><div class="seg"><button data-m="0" class="${mine ? '' : 'on'}">Вся команда</button><button data-m="1" class="${mine ? 'on' : ''}">Мои</button></div></div>
-      <div class="chips" style="margin-bottom:14px"><button class="chip ${ol ? '' : 'on'}" data-ol="">Все олимпиады</button>${names.map(n => `<button class="chip ${ol === n ? 'on' : ''}" data-ol="${esc(n)}">${esc(n)} <small>${rows.filter(r => olKey(r.title).startsWith(olKey(n))).length}</small></button>`).join('')}</div>
-      ${list.length ? `<div class="list rl">${list.map(r => { const pct = r.score != null && r.max_score ? Math.round(100 * r.score / r.max_score) : null;
-        return `<div class="li"><div class="grow"><b>${esc(r.title)}</b>${r.stage ? ` <span class="small muted">· ${esc(r.stage)}</span>` : ''}
-          <div class="small muted">${esc(name[r.user_id] || '?')}${r.held_on ? ' · ' + fmtDay(r.held_on, true) : ''}${r.note ? ' · ' + esc(r.note) : ''}</div></div>
-          <div style="text-align:right">${r.score != null ? `<b>${r.score}${r.max_score ? ' / ' + r.max_score : ''}</b>${pct != null ? ` <span class="small muted">${pct}%</span>` : ''}` : ''}${r.award ? `<div class="tag ${/диплом|1|i\b|gold|золот/i.test(r.award) ? 'ok' : ''}">${esc(r.award)}</div>` : ''}
-          ${r.user_id === me.id || me.is_admin ? `<div><button class="btn sm ghost" data-e="${r.id}" style="margin-top:6px">Изменить</button></div>` : ''}</div></div>`; }).join('')}</div>`
-      : `<div class="empty">${ol ? `Результатов «${esc(ol)}» пока нет.` : 'Пока нет результатов.'} Участвовал в олимпиаде? Добавь свой результат — команда увидит.${ol ? `<br><br><button class="btn sec" id="add2">+ Результат: ${esc(ol)}</button>` : ''}</div>`}`;
-    $$('[data-m]', box).forEach(b => b.onclick = () => { mine = b.dataset.m === '1'; store.set('tb_rmine', mine); draw(); });
-    $$('[data-ol]', box).forEach(b => b.onclick = () => { ol = b.dataset.ol; draw(); });
-    const fields = [['title', 'Олимпиада', 'text', { ph: 'Выбери или напиши', list: OLYMPS, chips: true }], ['stage', 'Этап / тур', 'text', { ph: 'I тур', list: ['I тур', 'II тур', 'Теория', 'Практика', 'Итог'] }], ['held_on', 'Дата', 'date'], ['score', 'Баллы', 'number'], ['max_score', 'Из скольких', 'number'], ['award', 'Награда / место', 'text', { ph: 'Диплом II степени' }], ['note', 'Заметка', 'text']];
-    const save = id => async v => {
-      if (!v.title) { toast('Нужно название олимпиады'); return false; }
-      const r = id ? await sb.from('olympiad_results').update(v).eq('id', id) : await sb.from('olympiad_results').insert({ ...v, user_id: me.id });
-      if (r.error) { toast(r.error.message); return false; } olympView('res');
-    };
-    $('#add', box).onclick = () => formDialog('Мой результат', fields, ol ? { title: ol } : {}, save(null));
-    $('#add2', box) && ($('#add2', box).onclick = () => formDialog('Мой результат', fields, { title: ol }, save(null)));
-    $$('[data-e]', box).forEach(b => b.onclick = () => { const r = rows.find(x => x.id === +b.dataset.e);
-      formDialog('Результат', fields, r, save(r.id), { text: 'Удалить', run: async () => { if (!(await confirmBox('Удалить результат?', 'Удалить', true))) return false; await sb.from('olympiad_results').delete().eq('id', r.id); olympView('res'); return true; } }); });
+  const { data: us } = await sb.from('profiles').select('id,display_name,username');
+  const prof = {}; (us || []).forEach(u => prof[u.id] = u);
+  // человек = имя, вписанное админом (если у участника нет аккаунта), иначе аккаунт
+  const keyOf = r => r.person_name ? 'n:' + r.person_name.trim().toLowerCase() : 'u:' + r.user_id;
+  const nameOf = r => r.person_name ? r.person_name.trim() : (prof[r.user_id]?.display_name || prof[r.user_id]?.username || '?');
+  const people = {};
+  for (const r of rows) { const k = keyOf(r); (people[k] ||= { key: k, name: nameOf(r), uid: r.person_name ? null : r.user_id, rows: [] }).rows.push(r); }
+  const myKey = 'u:' + me.id;
+  const list = Object.values(people).sort((a, b) => (b.key === myKey) - (a.key === myKey) || a.name.localeCompare(b.name, 'ru'));
+  const isTop = a => /(^|\D)[123]\s*мест|абсолют|диплом|золот|серебр|бронз|gold/i.test(a || '');
+  const score = r => r.score != null ? `<b>${String(r.score).replace('.', ',')}${r.max_score ? ' / ' + String(r.max_score).replace('.', ',') : ''}</b>${r.max_score ? ` <span class="small muted">${Math.round(100 * r.score / r.max_score)}%</span>` : ''}` : '';
+  const canEdit = r => r.user_id === me.id || me.is_admin;
+  const fields = () => [...(me.is_admin ? [['who', 'Участник', 'text', { ph: 'Имя или логин', list: [...new Set([...(us || []).map(u => u.display_name || u.username), ...list.map(p => p.name)])] }]] : []),
+    ['title', 'Олимпиада', 'text', { ph: 'Выбери или напиши', list: OLYMPS, chips: true }], ['stage', 'Этап / тур', 'text', { ph: 'I тур', list: ['I тур', 'II тур', 'Теория', 'Практика', 'Итог'] }], ['held_on', 'Дата', 'date'], ['score', 'Баллы', 'number'], ['max_score', 'Из скольких', 'number'], ['award', 'Награда / место', 'text', { ph: '2 место' }], ['note', 'Заметка', 'text']];
+  const save = (id, back) => async v => {
+    if (!v.title) { toast('Нужно название олимпиады'); return false; }
+    const who = v.who; delete v.who;
+    if (me.is_admin) {
+      if (!who) { toast('Кто участник?'); return false; }
+      const w = who.trim().toLowerCase(), u = (us || []).find(u => [u.display_name, u.username].some(x => (x || '').trim().toLowerCase() === w));
+      if (u) { v.user_id = u.id; v.person_name = null; } else { v.person_name = who.trim(); if (!id) v.user_id = me.id; }
+    } else if (!id) v.user_id = me.id;
+    const r = id ? await sb.from('olympiad_results').update(v).eq('id', id) : await sb.from('olympiad_results').insert(v);
+    if (r.error) { toast(r.error.message); return false; }
+    const k = v.person_name ? 'n:' + v.person_name.toLowerCase() : v.user_id ? 'u:' + v.user_id : back;
+    store.set('tb_rperson', k || null); olympView('res');
   };
-  draw();
+  const addBtn = p => () => formDialog('Результат', fields(), me.is_admin ? { who: p ? p.name : '' } : {}, save(null, p ? p.key : null));
+
+  const drawPerson = p => {
+    store.set('tb_rperson', p.key);
+    const groups = {}; for (const r of p.rows) (groups[r.title] ||= []).push(r);
+    const order = Object.keys(groups).sort((a, b) => (groups[b][0].held_on || '').localeCompare(groups[a][0].held_on || ''));
+    box.innerHTML = `<div class="row" style="margin-bottom:12px"><button class="btn ghost sm" id="bk">← Все участники</button>${p.key === myKey || me.is_admin ? `<button class="btn sm" id="add" style="margin-left:auto">+ Результат</button>` : ''}</div>
+      <div class="pcard"><div class="pav">${esc(p.name.slice(0, 1).toUpperCase())}</div><div><h2 style="margin:0">${esc(p.name)}</h2><div class="small muted">${p.rows.length} ${plural(p.rows.length, 'результат', 'результата', 'результатов')} · ${order.length} ${plural(order.length, 'олимпиада', 'олимпиады', 'олимпиад')}</div></div></div>
+      ${order.map(t => { const g = groups[t].slice().sort((a, b) => (a.held_on || '').localeCompare(b.held_on || '') || (a.stage === 'Итог') - (b.stage === 'Итог'));
+        return `<div class="olg"><div class="row" style="gap:8px"><b>🏆 ${esc(t)}</b>${g[0].held_on ? `<span class="small muted">${fmtDay(g[g.length - 1].held_on, true)}</span>` : ''}</div>
+        <div class="list" style="margin-top:8px">${g.map(r => `<div class="li"><div class="grow"><b>${esc(r.stage || 'Результат')}</b>${r.note ? `<div class="small muted">${esc(r.note)}</div>` : ''}</div>
+          <div style="text-align:right">${score(r)}${r.award ? `<div><span class="tag ${isTop(r.award) ? 'ok' : ''}">${esc(r.award)}</span></div>` : ''}${canEdit(r) ? `<div><button class="btn sm ghost" data-e="${r.id}" style="margin-top:6px">Изменить</button></div>` : ''}</div></div>`).join('')}</div></div>`; }).join('')}`;
+    $('#bk', box).onclick = () => { store.set('tb_rperson', null); drawList(); };
+    $('#add', box) && ($('#add', box).onclick = addBtn(p));
+    $$('[data-e]', box).forEach(b => b.onclick = () => { const r = rows.find(x => x.id === +b.dataset.e);
+      formDialog('Результат', fields(), { ...r, who: nameOf(r) }, save(r.id, p.key), { text: 'Удалить', run: async () => { if (!(await confirmBox('Удалить результат?', 'Удалить', true))) return false; await sb.from('olympiad_results').delete().eq('id', r.id); olympView('res'); return true; } }); });
+  };
+
+  const drawList = () => {
+    box.innerHTML = `<div class="row" style="margin-bottom:12px"><button class="btn" id="add">+ ${me.is_admin ? 'Результат' : 'Мой результат'}</button></div>
+      ${list.length ? `<div class="list">${list.map(p => { const olys = [...new Set(p.rows.map(r => r.title))], best = p.rows.find(r => isTop(r.award)) || p.rows.find(r => r.award);
+        return `<button class="li pli" data-p="${esc(p.key)}"><div class="pav">${esc(p.name.slice(0, 1).toUpperCase())}</div><div class="grow" style="text-align:left"><b>${esc(p.name)}</b>${p.key === myKey ? ' <span class="small muted">· ты</span>' : ''}
+          <div class="small muted">${olys.map(esc).join(' · ')}</div></div>
+          <div style="text-align:right"><b>${p.rows.length}</b> <span class="small muted">${plural(p.rows.length, 'результат', 'результата', 'результатов')}</span>${best?.award ? `<div><span class="tag ${isTop(best.award) ? 'ok' : ''}">${esc(best.award)}</span></div>` : ''}</div><span class="muted">›</span></button>`; }).join('')}</div>`
+      : `<div class="empty">Пока нет результатов. Участвовал в олимпиаде? Добавь свой результат — команда увидит.</div>`}`;
+    $('#add', box).onclick = addBtn(null);
+    $$('[data-p]', box).forEach(b => b.onclick = () => drawPerson(people[b.dataset.p]));
+  };
+  const saved = store.get('tb_rperson');
+  saved && people[saved] ? drawPerson(people[saved]) : drawList();
 }
 
 
