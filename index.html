@@ -635,6 +635,11 @@ a.btn{text-decoration:none}
 .myrep .tag{margin-left:4px}
 .orep{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;margin-bottom:14px;font:inherit;color:var(--ink);background:var(--sun);border-color:var(--sunb)}
 .orep .e{font-size:24px}.orep small{display:block;color:var(--mute)}.orep .ar{font-size:22px;color:var(--mute)}
+/* ===== Идеи ===== */
+.idcats{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.idcats .chip.on{border-color:var(--g);background:var(--mint);color:var(--ink);font-weight:600}
+.idform textarea{min-height:110px;margin-top:8px}.idform .cnt{margin-left:auto}
+.idea .rmine{white-space:pre-wrap;margin-top:4px}.idea.new{border-color:var(--acc)}.idea .tag{margin-left:4px}
+.idst{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.idst .chip.on{border-color:var(--g);background:var(--mint);color:var(--ink);font-weight:600}
 /* ===== NotebookLM ===== */
 .wrap.wide{max-width:1440px}
 .nbkhead h1{margin:0 0 4px}.nbkhead p{margin:0 0 12px}
@@ -1124,6 +1129,7 @@ const IC = {
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-5 8-5s6.5 1 8 5"/>',
   admin: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   nbk: '<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3"/><path d="M13.5 8.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
+  ideas: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M19 6.5l1.5-1.5"/>',
@@ -1131,13 +1137,13 @@ const IC = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
 };
 const ico = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const NAVT = { home: 'Обзор', tests: 'Тесты', timer: 'Таймер', journal: 'Ошибки', cards: 'Карточки', mat: 'Материалы', olymp: 'Олимпиады', rating: 'Рейтинг', ai: 'AI-помощник', nbk: 'NotebookLM', profile: 'Профиль', admin: 'Админ' };
+const NAVT = { home: 'Обзор', tests: 'Тесты', timer: 'Таймер', journal: 'Ошибки', cards: 'Карточки', mat: 'Материалы', olymp: 'Олимпиады', rating: 'Рейтинг', ai: 'AI-помощник', nbk: 'NotebookLM', ideas: 'Идеи', profile: 'Профиль', admin: 'Админ' };
 const PILL = ['home', 'journal', 'tests', 'ai'];
 const PILLT = { ai: 'AI' };
-const RAIL = [['home', 'tests', 'journal', 'cards', 'ai', 'nbk', 'timer'], ['olymp', 'rating', 'mat', 'profile']];
+const RAIL = [['home', 'tests', 'journal', 'cards', 'ai', 'nbk', 'timer'], ['olymp', 'rating', 'mat', 'ideas', 'profile']];
 const RAILT = { ai: 'AI', nbk: 'NotebookLM' };
 const railLink = (k, active) => `<a href="#${k}" class="${k === active ? 'on' : ''}" ${k === active ? 'aria-current="page"' : ''} title="${NAVT[k]}"><span class="pi">${ico(k)}${k === 'journal' ? jBadge() : nBadge(k)}</span><span>${RAILT[k] || NAVT[k]}</span></a>`;
-const MORE = ['nbk', 'timer', 'cards', 'mat', 'olymp', 'rating', 'profile'];
+const MORE = ['nbk', 'timer', 'cards', 'mat', 'olymp', 'rating', 'ideas', 'profile'];
 const curTheme = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 function toggleTheme() {
   const t = curTheme() === 'dark' ? 'light' : 'dark';
@@ -1178,7 +1184,7 @@ function shell(active, inner) {
   if (me && stGet()) stTick();
   return $('#view');
 }
-const nbCount = k => k === 'profile' ? repNew : k === 'admin' ? repOpen : k === 'mat' ? matPend : k === 'more' ? repNew + repOpen + matPend : 0;
+const nbCount = k => k === 'profile' ? repNew : k === 'ideas' ? ideaNew : k === 'admin' ? repOpen + ideaOpen : k === 'mat' ? matPend : k === 'more' ? repNew + repOpen + matPend + ideaNew + ideaOpen : 0;
 const nBadge = k => { const n = nbCount(k); return `<i class="nbadge" data-nb="${k}" ${n ? '' : 'hidden'}>${n > 99 ? '99+' : n}</i>`; };
 function paintBadges() { $$('[data-nb]').forEach(b => { const n = nbCount(b.dataset.nb); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }); }
 let matPend = 0; // материалы учеников, ждущие проверки (для админа)
@@ -1186,6 +1192,14 @@ async function refreshMatPend() {
   if (!me?.is_admin) return;
   const { count, error } = await sb.from('materials').select('id', { count: 'exact', head: true }).eq('status', 'pending');
   matPend = error ? 0 : count || 0; paintBadges();
+}
+let ideaNew = 0, ideaOpen = 0; // идеи: непрочитанные ответы (автор) и новые идеи (админ)
+async function refreshIdeas() {
+  if (!me) return;
+  const mine = await soft(sb.from('ideas').select('id,status,reply,reply_seen_at').eq('user_id', me.id).limit(200), []);
+  ideaNew = (mine || []).filter(ideaUnseen).length;
+  if (me?.is_admin) { const r = await sb.from('ideas').select('id', { count: 'exact', head: true }).eq('status', 'new'); ideaOpen = r.error ? 0 : r.count || 0; }
+  paintBadges();
 }
 async function refreshReports() {
   const rows = await soft(sb.rpc('my_reports'), null);
@@ -3384,6 +3398,7 @@ async function adminView() {
        <ol class="small" style="padding-left:20px;line-height:1.6;margin:8px 0 12px"><li>Нажми «Скопировать SQL».</li><li>Открой SQL Editor → вставь → нажми <b>Run</b>.</li><li>Обнови эту страницу — здесь появится загрузка уровней из docx.</li></ol>
        <div class="row"><button class="btn" id="cps2">Скопировать SQL</button><a class="btn sec" href="${sqlEditorUrl()}" target="_blank" rel="noopener">Открыть SQL Editor ↗</a></div>`}</div>
   <div class="sect card"><h2>Жалобы на вопросы</h2><div id="rpl">${loading()}</div></div>
+  <div class="sect card"><h2>💡 Идеи участников</h2><div id="idl">${loading()}</div></div>
   <div class="sect card"><h2>1. Загрузка глав и туров (.docx)</h2><p class="muted small">Главы: выбери файлы тестбанка, например «28 Протисты.docx». Номер и название главы берутся из имени файла. Ботаника и зоология — так же, номер по книге: «5 Строение цветка.docx»; такие главы сохраняются черновиками. Олимпиадный тур: название берётся из имени файла, например «КБО 2025 — 1 тур.docx». Если в файле есть строки «Ответ: B», ответы подтянутся сами. Повторная загрузка обновит вопросы.</p>
     <div class="row"><select id="ik" class="grow" style="width:auto"><option value="chapter">Главы Кэмпбелла</option><option value="botany">Главы: Ботаника (черновик)</option><option value="zoology">Главы: Зоология (черновик)</option><option value="anatomy">Главы: Анатомия (черновик)</option><option value="olympiad">Олимпиадный тур</option></select>
     <span id="ikl" style="display:none" class="row"><input id="itl" type="number" min="1" max="600" value="100" style="width:90px" aria-label="Минут на тур"><span class="small muted">мин на тур</span></span></div>
@@ -3453,6 +3468,7 @@ async function adminView() {
     $$('[data-edit]', box).forEach(b => b.onclick = () => editQuestion(qm.get(+b.dataset.edit), drawReports));
   };
   drawReports();
+  ideasAdmin($('#idl', view));
   $('#cps2', view) && ($('#cps2', view).onclick = () => copySql('sql/stage2.sql', /search_questions/));
   $('#lvf', view) && ($('#lvf', view).onchange = e => importLevels([...e.target.files], $('#lvlog', view)));
   $('#lvai', view) && ($('#lvai', view).onclick = e => { e.target.disabled = true; aiLevels($('#lvailog', view)).finally(() => { e.target.disabled = false; }); });
@@ -3954,6 +3970,108 @@ async function chapterMaterials(el, chapterId) {
   bindMat(el, rows);
 }
 
+// ================== Идеи участников ==================
+const IDEA_CAT = { feature: ['✨', 'Новая функция'], improve: ['🛠', 'Улучшение'], content: ['📚', 'Вопросы и материалы'], design: ['🎨', 'Дизайн'], bug: ['🐞', 'Что-то сломалось'], other: ['💬', 'Другое'] };
+const IDEA_ST = { new: ['', 'на рассмотрении'], planned: ['hot', 'в планах'], done: ['ok', 'сделано ✅'], rejected: ['bad', 'не в этот раз'] };
+const ideaUnseen = r => !r.reply_seen_at && (r.reply || r.status !== 'new');
+const ideaDate = d => new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+const ideaCat = k => (IDEA_CAT[k] || IDEA_CAT.other).join(' ');
+const ideaTag = s => { const [c, t] = IDEA_ST[s] || IDEA_ST.new; return `<span class="tag ${c}">${t}</span>`; };
+
+async function ideasView() {
+  const view = shell('ideas', loading());
+  let cat = store.get('tb_idcat') || 'feature';
+  view.innerHTML = `<h1>💡 Идеи</h1><p class="muted">Чего не хватает на сайте? Что неудобно? Предложи — идею увидит админ и ответит здесь же.</p>
+    <div class="sect card idform"><label style="margin-top:0">О чём идея</label>
+      <div class="idcats" role="radiogroup">${Object.entries(IDEA_CAT).map(([k, [e, t]]) => `<button class="chip ${k === cat ? 'on' : ''}" data-cat="${k}" role="radio" aria-checked="${k === cat}">${e} ${t}</button>`).join('')}</div>
+      <label for="idt">Твоя идея</label><textarea id="idt" maxlength="2000" placeholder="Например: добавить тёмную тему для карточек, или режим «10 случайных вопросов из всех глав»…"></textarea>
+      <div class="row" style="margin-top:10px"><span class="small muted cnt" id="idn">0 / 2000</span><button class="btn" id="ids">Отправить админу</button></div></div>
+    <div class="sect" id="idmine">${loading()}</div>`;
+  const ta = $('#idt', view);
+  try { ta.value = store.get('tb_iddraft') || ''; } catch {}
+  const cnt = () => { $('#idn', view).textContent = `${ta.value.length} / 2000`; };
+  cnt(); ta.oninput = () => { cnt(); store.set('tb_iddraft', ta.value); };
+  $$('[data-cat]', view).forEach(b => b.onclick = () => {
+    cat = b.dataset.cat; store.set('tb_idcat', cat);
+    $$('[data-cat]', view).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+  });
+  $('#ids', view).onclick = async e => {
+    const text = ta.value.trim();
+    if (text.length < 3) return toast('Напиши идею хотя бы парой слов');
+    e.target.disabled = true;
+    const { error } = await sb.from('ideas').insert({ user_id: me.id, category: cat, message: text, status: 'new' });
+    e.target.disabled = false;
+    if (error) return toast(error.code === 'PGRST205' || error.code === '42P01' ? 'Идеи ещё не включены в базе — напиши админу' : error.message);
+    ta.value = ''; store.del('tb_iddraft'); cnt(); toast('Спасибо! Идея отправлена админу 💡'); drawMine();
+  };
+  const drawMine = async () => {
+    const box = $('#idmine', view); if (!box) return;
+    const rows = await soft(sb.from('ideas').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(100), null);
+    if (rows === null) { box.innerHTML = ''; return; }
+    if (!rows.length) { box.innerHTML = `<h2>Мои идеи</h2><p class="muted">Ты ещё ничего не предлагал. Первая идея — самая ценная 🙂</p>`; return; }
+    box.innerHTML = `<h2>Мои идеи · ${rows.length}</h2><div class="list">${rows.map(r => `<div class="li idea ${ideaUnseen(r) ? 'new' : ''}"><div class="grow">
+        <div class="small muted">${ideaCat(r.category)} · ${ideaDate(r.created_at)} ${ideaTag(r.status)}</div>
+        <div class="rmine">${esc(r.message)}</div>
+        ${r.reply ? `<div class="rreply"><b>Ответ админа</b>${r.replied_at ? ` <span class="small muted">· ${ideaDate(r.replied_at)}</span>` : ''}<div>${esc(r.reply)}</div></div>` : ''}
+        ${r.status === 'new' && !r.reply ? `<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-idel="${r.id}">Удалить</button></div>` : ''}</div></div>`).join('')}</div>`;
+    $$('[data-idel]', box).forEach(b => b.onclick = async () => {
+      if (!(await confirmBox('Удалить эту идею?', 'Удалить', true))) return;
+      const { error } = await sb.from('ideas').delete().eq('id', +b.dataset.idel);
+      if (error) return toast(error.message); drawMine();
+    });
+    if (rows.some(ideaUnseen)) { await soft(sb.rpc('my_ideas_seen'), null); ideaNew = 0; paintBadges(); }
+  };
+  drawMine();
+}
+
+async function ideasAdmin(box) {
+  if (!box) return;
+  let tab = 'new';
+  const TPL = ['Спасибо, классная идея! Добавлю 👍', 'Уже сделал — посмотри ✅', 'Интересно, но пока не в планах.', 'Расскажи подробнее, как ты это видишь?'];
+  const draw = async () => {
+    const { data: rows, error } = await sb.from('ideas').select('*').eq('status', tab).order('created_at', { ascending: false }).limit(100);
+    if (error) { box.innerHTML = `<p class="small muted">Не удалось загрузить идеи: ${esc(error.message)}</p>`; return; }
+    if (tab === 'new') { ideaOpen = rows.length; paintBadges(); }
+    const users = rows.length ? (await sb.from('profiles').select('id,display_name').in('id', [...new Set(rows.map(r => r.user_id))])).data || [] : [];
+    const um = Object.fromEntries(users.map(u => [u.id, u.display_name]));
+    const head = `<div class="seg" style="margin-bottom:12px">${Object.entries({ new: 'Новые', planned: 'В планах', done: 'Сделано', rejected: 'Отклонено' }).map(([k, t]) => `<button data-it="${k}" class="${k === tab ? 'on' : ''}">${t}${k === tab && rows.length ? ' · ' + rows.length : ''}</button>`).join('')}</div>`;
+    box.innerHTML = head + (!rows.length ? `<p class="small muted">${tab === 'new' ? 'Новых идей нет.' : 'Здесь пока пусто.'}</p>` : `<div class="list">${rows.map(r => `<div class="li idea"><div class="grow">
+        <div class="small muted"><b>${esc(um[r.user_id] || '?')}</b> · ${ideaCat(r.category)} · ${new Date(r.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+        <div class="rmine">${esc(r.message)}</div>
+        ${r.reply ? `<div class="rreply"><b>Твой ответ</b> <span class="small muted">· ${r.reply_seen_at ? 'прочитан' : 'ещё не прочитан'}</span><div>${esc(r.reply)}</div></div>` : ''}
+        <div class="rans"><div class="tpls">${TPL.map((t, i) => `<button class="chip" data-itpl="${r.id}" data-i="${i}">${esc(t)}</button>`).join('')}</div>
+          <textarea id="ia${r.id}" maxlength="1000" rows="2" placeholder="${r.reply ? 'Новый ответ (заменит старый)…' : 'Ответ автору — он увидит его в разделе «Идеи»'}"></textarea></div>
+        <div class="small muted" style="margin-top:8px">Статус:</div>
+        <div class="idst">${Object.entries(IDEA_ST).map(([k, [, t]]) => `<button class="chip ${k === r.status ? 'on' : ''}" data-ist="${r.id}" data-s="${k}">${t}</button>`).join('')}</div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" data-isend="${r.id}">Отправить ответ</button><button class="btn sm ghost" data-ixdel="${r.id}">Удалить</button></div>
+      </div></div>`).join('')}</div>`);
+    $$('[data-it]', box).forEach(b => b.onclick = () => { tab = b.dataset.it; box.innerHTML = loading(); draw(); });
+    $$('[data-itpl]', box).forEach(b => b.onclick = () => { const ta = $('#ia' + b.dataset.itpl, box); ta.value = TPL[+b.dataset.i]; ta.focus(); });
+    const send = async (id, reply, status) => {
+      const { error } = await sb.rpc('idea_reply', { p_id: id, p_reply: reply, p_status: status });
+      if (error) { toast(error.message); return false; } return true;
+    };
+    $$('[data-isend]', box).forEach(b => b.onclick = async () => {
+      const id = +b.dataset.isend, text = $('#ia' + id, box).value.trim();
+      if (!text) return toast('Напиши ответ');
+      const r = rows.find(x => x.id === id);
+      b.disabled = true;
+      // ответ на новую идею без смены статуса оставляет её «на рассмотрении»
+      if (await send(id, text, r.status)) { toast('Ответ отправлен'); draw(); } else b.disabled = false;
+    });
+    $$('[data-ist]', box).forEach(b => b.onclick = async () => {
+      const id = +b.dataset.ist, text = $('#ia' + id, box).value.trim();
+      if (await send(id, text || null, b.dataset.s)) { toast(text ? 'Ответ отправлен, статус: ' + IDEA_ST[b.dataset.s][1] : 'Статус: ' + IDEA_ST[b.dataset.s][1]); draw(); }
+    });
+    $$('[data-ixdel]', box).forEach(b => b.onclick = async () => {
+      if (!(await confirmBox('Удалить идею? Автор её больше не увидит.', 'Удалить', true))) return;
+      const { error } = await sb.from('ideas').delete().eq('id', +b.dataset.ixdel);
+      if (error) return toast(error.message); draw();
+    });
+  };
+  draw();
+}
+
 // ================== Маршруты и старт ==================
 function route() {
   if (!me) return;
@@ -3974,6 +4092,7 @@ function route() {
   if (h === 'search') return searchView(qstr ? new URLSearchParams(qstr).get('q') || '' : '');
   if (h === 'build') return builderView();
   if (h === 'timer') return timerView();
+  if (h === 'ideas') return ideasView();
   if (h === 'profile') return profileView();
   if (h === 'admin') return adminView();
   return overviewView();
@@ -3987,7 +4106,7 @@ async function boot() {
   route();
   if (needGrade()) gradeDialog();
   stEnsureTicker(); stFlush();
-  refreshJournalBadge(); refreshReports(); refreshMatPend();
+  refreshJournalBadge(); refreshReports(); refreshMatPend(); refreshIdeas();
 }
 addEventListener('hashchange', route);
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { me = null; authView(); } });
