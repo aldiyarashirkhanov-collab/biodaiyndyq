@@ -2813,12 +2813,14 @@ function formDialog(title, fields, values, onSave, extraBtn) {
 }
 
 // ================== Общий рейтинг ==================
+// часы учёбы для рейтинга: «2,5 ч», «40 мин», «—»
+const fmtHours = sec => { sec = Number(sec) || 0; return !sec ? '—' : sec < 3600 ? Math.round(sec / 60) + ' мин' : (Math.round(sec / 360) / 10).toString().replace('.', ',') + ' ч'; };
 async function ratingView() {
   const view = shell('rating', loading());
   let days = null, ch = null;
   try { if (!allChapters.length) await loadChapters(); await loadExtras(); } catch (e) { return fail(view, e); }
   const draw = async () => {
-    view.innerHTML = `<h1>Рейтинг команды</h1><p class="muted">${ch ? 'По одной главе считаются только тесты: сколько разных вопросов решено верно хотя бы раз.' : 'Очки = освоенные вопросы (тесты и туры, каждый вопрос засчитывается один раз) + повторения карточек.'}</p>
+    view.innerHTML = `<h1>Рейтинг команды</h1><p class="muted">${ch ? 'По одной главе считаются только тесты: сколько разных вопросов решено верно хотя бы раз.' : 'Очки = освоенные вопросы (тесты и туры, каждый вопрос засчитывается один раз) + повторения карточек + 10 очков за каждый час учёбы по таймеру.'}</p>
       <div class="row" style="margin:16px 0"><div class="seg"><button data-d="" class="${days == null ? 'on' : ''}">Всё время</button><button data-d="7" class="${days == 7 ? 'on' : ''}">Неделя</button><button data-d="30" class="${days == 30 ? 'on' : ''}">30 дней</button></div>
       <select id="lc" style="width:auto;flex:1;min-width:180px"><option value="">Общий рейтинг</option>${chapters.map(c => `<option value="${c.id}" ${ch === c.id ? 'selected' : ''}>Гл. ${chNo(c.id)}. ${esc(c.title)}</option>`).join('')}</select></div><div id="lbt">${loading()}</div>`;
     $$('[data-d]', view).forEach(b => b.onclick = () => { days = b.dataset.d ? +b.dataset.d : null; draw(); });
@@ -2828,9 +2830,9 @@ async function ratingView() {
       const all = ch ? null : await soft(sb.rpc('leaderboard_all', { p_days: days }), null);
       const rows = all || await rpc('leaderboard', { p_days: days, p_chapter: ch });
       if (!rows.length) { box.innerHTML = `<div class="empty">За этот период пока пусто.</div>`; return; }
-      box.innerHTML = all ? `<table class="lb"><thead><tr><th>#</th><th>Участник</th><th class="num">Очки</th><th class="num hide-s" title="Освоенные вопросы">Тесты</th><th class="num hide-s" title="Повторения карточек">Карточки</th><th class="num">Точность</th><th class="num" title="Дней подряд">🔥</th></tr></thead><tbody>
-        ${rows.map((r, i) => `<tr class="${r.user_id === me.id ? 'me' : ''}"><td><span class="place ${i < 3 ? 'p' + (i + 1) : ''}">${i + 1}</span></td><td class="name">${esc(r.display_name)}<small>@${esc(r.username)}<span class="show-s"> · тесты ${r.mastered} · карточки ${r.reviews}</span></small></td>
-        <td class="num"><b>${r.points}</b></td><td class="num hide-s">${r.mastered}</td><td class="num hide-s">${r.reviews}</td><td class="num">${r.accuracy == null ? '—' : r.accuracy + '%'}</td><td class="num">${streaks[r.user_id]?.streak || '—'}</td></tr>`).join('')}</tbody></table>`
+      box.innerHTML = all ? `<table class="lb"><thead><tr><th>#</th><th>Участник</th><th class="num">Очки</th><th class="num hide-s" title="Освоенные вопросы">Тесты</th><th class="num hide-s" title="Повторения карточек">Карточки</th><th class="num" title="Часы учёбы по таймеру">Часы</th><th class="num hide-s">Точность</th><th class="num" title="Дней подряд">🔥</th></tr></thead><tbody>
+        ${rows.map((r, i) => `<tr class="${r.user_id === me.id ? 'me' : ''}"><td><span class="place ${i < 3 ? 'p' + (i + 1) : ''}">${i + 1}</span></td><td class="name">${esc(r.display_name)}<small>@${esc(r.username)}<span class="show-s"> · тесты ${r.mastered} · карточки ${r.reviews} · точность ${r.accuracy == null ? '—' : r.accuracy + '%'}</span></small></td>
+        <td class="num"><b>${r.points}</b></td><td class="num hide-s">${r.mastered}</td><td class="num hide-s">${r.reviews}</td><td class="num">${fmtHours(r.study_seconds)}</td><td class="num hide-s">${r.accuracy == null ? '—' : r.accuracy + '%'}</td><td class="num">${streaks[r.user_id]?.streak || '—'}</td></tr>`).join('')}</tbody></table>`
         : `<table class="lb"><thead><tr><th>#</th><th>Участник</th><th class="num">Освоено</th><th class="num">Точность</th><th class="num" title="Дней подряд">🔥</th><th class="num hide-s">Тестов</th></tr></thead><tbody>
         ${rows.map((r, i) => `<tr class="${r.user_id === me.id ? 'me' : ''}"><td><span class="place ${i < 3 ? 'p' + (i + 1) : ''}">${i + 1}</span></td><td class="name">${esc(r.display_name)}<small>@${esc(r.username)}</small></td>
         <td class="num"><b>${r.mastered}</b></td><td class="num">${r.accuracy ?? 0}%</td><td class="num">${streaks[r.user_id]?.streak || '—'}</td><td class="num hide-s">${r.tests}</td></tr>`).join('')}</tbody></table>`;
