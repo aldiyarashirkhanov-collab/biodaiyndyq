@@ -31,6 +31,7 @@ async function open(b, dev, s, hash) {
     ok((await badge.innerText()) === '2', `${name}: значок «пора повторить»`);
     ok(!(await p.locator('#tkf').count()), `${name}: ученик не видит импорт`);
     await p.click('[data-tp="hardy"]'); await p.screenshot({ path: path.join(out, `tasks-${name}.png`), fullPage: true });
+    ok(await p.evaluate(() => { const s = document.querySelector('.tkseg').getBoundingClientRect(); return [...document.querySelectorAll('.tkseg button')].every(b => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().right <= s.right + 1); }), `${name}: сложность помещается`);
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: нет горизонтальной прокрутки`);
     await p.click('[data-go="mix"]'); await p.waitForTimeout(300);
     const calls = () => p.evaluate(() => window.__CALLS);
