@@ -30,10 +30,12 @@ async function open(b, dev, s, hash) {
     const badge = name === 'desktop' ? p.locator('.rail [data-nb="tasks"]') : p.locator('.pill [data-nb="more"]');
     ok((await badge.innerText()) === '2', `${name}: значок «пора повторить»`);
     ok(!(await p.locator('#tkf').count()), `${name}: ученик не видит импорт`);
+    await p.fill('#tks', 'харди'); ok(await p.locator('.tkc').count() === 1, `${name}: поиск темы`); await p.fill('#tks', '');
+    await p.click('[data-sec="Биохимия"]'); ok(await p.locator('.tkc').count() === 1, `${name}: фильтр раздела`); await p.click('[data-sec=""]');
     await p.click('[data-tp="hardy"]'); await p.screenshot({ path: path.join(out, `tasks-${name}.png`), fullPage: true });
     ok(await p.evaluate(() => { const s = document.querySelector('.tkseg').getBoundingClientRect(); return [...document.querySelectorAll('.tkseg button')].every(b => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().right <= s.right + 1); }), `${name}: сложность помещается`);
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: нет горизонтальной прокрутки`);
-    await p.click('[data-go="mix"]'); await p.waitForTimeout(300);
+    await p.click('[data-mix]'); await p.waitForTimeout(300);
     const calls = () => p.evaluate(() => window.__CALLS);
     ok(JSON.stringify((await calls())[0][1].p_topics) === '["hardy"]', `${name}: очередь по выбранной теме`);
     await p.click('#tko'); ok((await calls()).length === 1, `${name}: пустой ответ не отправляется`);
@@ -48,7 +50,8 @@ async function open(b, dev, s, hash) {
     await p.click('[data-lv="3"]'); await p.click('[data-go="due"]'); await p.waitForTimeout(200);
     ok(/Повторять пока нечего/.test(await p.locator('#view').innerText()), `${name}: пустая очередь`);
     await p.goto('http://tb.test/#tasks?t=pka'); await p.waitForTimeout(500);
-    ok(await p.locator('.chip.on').count() === 1 && await p.locator('[data-tp="pka"].on').count() === 1, `${name}: ссылка на тему`);
+    ok(await p.locator('.tkc.on [data-tp="pka"]').count() === 1 && await p.locator('.tkc.on').count() === 1, `${name}: ссылка на тему`);
+    await p.click('[data-tgo="pka"]'); await p.waitForTimeout(200); ok(JSON.stringify((await calls()).at(-1)[1].p_topics) === '["pka"]', `${name}: карточка сразу открывает задачи темы`);
     ok(!p.errs.length, `${name}: без ошибок JS ${p.errs.join('; ')}`); await ctx.close();
     [ctx, p] = await open(b, dev, seed(true), '#tasks');
     const file = s => ({ name: 't.json', mimeType: 'application/json', buffer: Buffer.from(s) });
