@@ -5,7 +5,7 @@ const root = path.join(__dirname, '..'), out = path.join(__dirname, 'out'); fs.m
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), mock = fs.readFileSync(path.join(__dirname, 'mock-supabase.js'), 'utf8');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok - ' : 'FAIL - ') + m); if (!c) fails++; };
 const seed = admin => `window.DOMPurify = { sanitize: h => h }; window.__CALLS = [];
-window.__DB = { profiles: [{ id: 'u1', display_name: 'Айгерим', is_admin: ${admin}, grade: 8, course: 'campbell' }], chapters: [{ id: 1, title: 'Б', kind: 'chapter' }], questions: [], materials: [], ideas: [], app_settings: [],
+window.__DB = { profiles: [{ id: 'u1', display_name: 'Айгерим', is_admin: ${admin}, grade: 8, course: 'campbell' }], chapters: [{ id: 1, title: 'Б', kind: 'chapter' }], questions: [], materials: [], ideas: [], app_settings: [], task_topics: [{ slug: 'hardy', books: 'Айала, т. 3' }, { slug: 'pka', books: null }],
   tasks: [{ id: 1, kind: 'number', body: 'Найди 2pq', options: [], unit: '%', level: 1, topics: ['hardy'] },
     { id: 2, kind: 'multi', body: 'Выбери условия', options: [{ l: 'A', h: 'а' }, { l: 'B', h: 'б' }, { l: 'C', h: 'в' }], level: 2, topics: ['hardy', 'pka'] },
     { id: 3, kind: 'choice', body: 'Какой буфер', options: [{ l: 'A', h: 'а' }, { l: 'B', h: 'б' }], level: 2, topics: ['pka'] }] };
@@ -39,7 +39,7 @@ async function open(b, dev, s, hash) {
     await p.click('#tko'); ok((await calls()).length === 1, `${name}: пустой ответ не отправляется`);
     await p.fill('#tkn', '3,92'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
     let t = await p.locator('#tkr').innerText();
-    ok(/Верно/.test(t) && /3,92 %/.test(t) && /Решение тут/.test(t) && /через 3 дня/.test(t), `${name}: число проверено, видно решение и срок`);
+    ok(/Верно/.test(t) && /3,92 %/.test(t) && /Решение тут/.test(t) && /через 3 дня/.test(t) && /Почитать по теме: Айала, т. 3/.test(t), `${name}: число проверено, видно решение и срок`);
     await p.click('#tkx'); await p.click('[data-l="C"]'); await p.click('[data-l="B"]'); await p.click('#tko'); await p.waitForTimeout(200);
     ok((await calls()).at(-1)[1].p_answer === 'BC' && await p.locator('.opt.ok').count() === 2 && await p.locator('.opt.bad').count() === 1, `${name}: несколько ответов, ошибка подсвечена`);
     await p.screenshot({ path: path.join(out, `tasks-run-${name}.png`), fullPage: true });

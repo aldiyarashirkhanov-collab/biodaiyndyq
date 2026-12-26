@@ -9,6 +9,8 @@ create table if not exists public.task_topics (
   ord int not null default 1000
 );
 
+alter table public.task_topics add column if not exists books text; -- что почитать по теме
+
 create table if not exists public.tasks (
   id bigint generated always as identity primary key,
   ext_id text not null unique,                 -- постоянный код: повторный импорт обновляет, а не дублирует

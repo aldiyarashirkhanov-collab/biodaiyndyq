@@ -4166,8 +4166,8 @@ const TK_LV = { 1: 'лёгкая', 2: 'средняя', 3: 'сложная' };
 const tkDate = d => { const n = Math.max(1, Math.round((new Date(d) - Date.now()) / 864e5)); return n === 1 ? 'завтра' : `через ${n} ${plural(n, 'день', 'дня', 'дней')}`; };
 async function tasksView(params) {
   const view = shell('tasks', loading());
-  let topics;
-  try { topics = await rpc('task_topic_stats'); } catch (e) { return fail(view, e); }
+  let topics, books;
+  try { [topics, books] = await Promise.all([rpc('task_topic_stats'), soft(sb.from('task_topics').select('slug,books'), [])]); } catch (e) { return fail(view, e); }
   if (!document.body.contains(view)) return;
   const known = new Set(topics.map(t => t.slug));
   const sel = new Set((params.get('t') ? params.get('t').split(',') : store.get('tb_tktopics') || []).filter(x => known.has(x)));
@@ -4186,7 +4186,7 @@ async function tasksView(params) {
     $$('[data-tp]', view).forEach(b => b.onclick = () => { const k = b.dataset.tp; sel.has(k) ? sel.delete(k) : sel.add(k); const y = scrollY; draw(); scrollTo(0, y); });
     $$('[data-lv]', view).forEach(b => b.onclick = () => { level = +b.dataset.lv; draw(); });
     $('#tkclr', view) && ($('#tkclr', view).onclick = () => { sel.clear(); draw(); });
-    $$('[data-go]', view).forEach(b => b.onclick = () => taskRun(view, { topics: sel.size ? [...sel] : null, mode: b.dataset.go, level: level || null, titles: new Map(topics.map(t => [t.slug, t.title])) }));
+    $$('[data-go]', view).forEach(b => b.onclick = () => taskRun(view, { topics: sel.size ? [...sel] : null, mode: b.dataset.go, level: level || null, titles: new Map(topics.map(t => [t.slug, t.title])), books: new Map((books || []).filter(b => b.books).map(b => [b.slug, b.books])) }));
     const f = $('#tkf', view);
     if (f) f.onchange = async () => {
       try {
@@ -4242,7 +4242,8 @@ async function taskRun(view, o) {
       $$('.opt', view).forEach(b => { const l = b.dataset.l; b.disabled = true; b.classList.remove('sel'); if (r.answer.includes(l)) b.classList.add('ok'); else if (pick.has(l)) b.classList.add('bad'); });
       if ($('#tkn', view)) $('#tkn', view).disabled = true;
       const right = t.kind === 'number' ? r.answer.replace('.', ',') + (t.unit ? ' ' + t.unit : '') : r.answer.split('').join(', ');
-      $('#tkr', view).innerHTML = `<div class="tksol ${r.ok ? '' : 'bad'}" role="status"><b>${r.ok ? 'Верно' : 'Неверно'}.</b> Ответ: ${esc(right)}${r.solution ? `<div class="qbody">${clean(r.solution)}</div>` : ''}<div class="small muted">Повторение ${tkDate(r.due)}</div></div>`;
+      const read = [...new Set(t.topics.map(x => o.books.get(x)).filter(Boolean))];
+      $('#tkr', view).innerHTML = `<div class="tksol ${r.ok ? '' : 'bad'}" role="status"><b>${r.ok ? 'Верно' : 'Неверно'}.</b> Ответ: ${esc(right)}${r.solution ? `<div class="qbody">${clean(r.solution)}</div>` : ''}${read.length ? `<div class="small muted">Почитать по теме: <a href="#mat">${esc(read.join('; '))}</a></div>` : ''}<div class="small muted">Повторение ${tkDate(r.due)}</div></div>`;
       $('#tka', view).innerHTML = `<button class="btn" id="tkx">${i < qs.length - 1 ? 'Следующая' : 'Итог'}</button>`;
       $('#tkx', view).onclick = () => { i++; step(); scrollTo(0, 0); }; $('#tkx', view).focus();
       refreshTasks();
