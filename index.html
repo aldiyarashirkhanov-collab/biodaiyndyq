@@ -730,6 +730,8 @@ a.btn{text-decoration:none}
 .podl p b{display:block;font-size:12.5px;opacity:.8}
 .podl .al{background:var(--soft);justify-self:start}.podl .tm{background:var(--mint);justify-self:end}
 .podl p.on{border-color:var(--g);box-shadow:0 0 0 3px color-mix(in srgb,var(--g) 18%,transparent)}
+.tkt{display:flex;flex-wrap:wrap;gap:8px}.tkt .chip{display:inline-flex;align-items:center;gap:6px}.tkt .chip small{opacity:.7}.tkt .chip .dd{background:var(--acc);color:#1d1310;border-radius:9px;padding:0 6px;font-size:12px;font-weight:600}
+.tknum{display:flex;gap:8px;align-items:center;margin:14px 0}.tknum input{max-width:190px}.tksol{margin-top:14px;padding:12px 14px;border-radius:var(--r);background:var(--okbg)}.tksol.bad{background:var(--badbg)}
 </style>
 </head>
 <body>
@@ -1122,6 +1124,7 @@ const IC = {
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
   home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
   tests: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5M14 3v5h5"/>',
+  tasks: '<path d="M9 3h6M10 3v6l-5.2 9A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/>',
   journal: '<path d="M6 3h10l3 3v15H6z"/><path d="M9.5 10.5l5 5M14.5 10.5l-5 5"/>',
   cards: '<rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/>',
   mat: '<path d="M4 5.5C6.5 4 9 4 12 6c3-2 5.5-2 8-.5V19c-2.5-1.5-5-1.5-8 .5-3-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/>',
@@ -1139,13 +1142,13 @@ const IC = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
 };
 const ico = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const NAVT = { home: 'Обзор', tests: 'Тесты', timer: 'Таймер', journal: 'Ошибки', cards: 'Карточки', mat: 'Материалы', olymp: 'Олимпиады', rating: 'Рейтинг', ai: 'AI-помощник', nbk: 'NotebookLM', ideas: 'Идеи', profile: 'Профиль', admin: 'Админ' };
+const NAVT = { home: 'Обзор', tests: 'Тесты', tasks: 'Задачи', timer: 'Таймер', journal: 'Ошибки', cards: 'Карточки', mat: 'Материалы', olymp: 'Олимпиады', rating: 'Рейтинг', ai: 'AI-помощник', nbk: 'NotebookLM', ideas: 'Идеи', profile: 'Профиль', admin: 'Админ' };
 const PILL = ['home', 'journal', 'tests', 'ai'];
 const PILLT = { ai: 'AI' };
-const RAIL = [['home', 'tests', 'journal', 'cards', 'ai', 'nbk', 'timer'], ['olymp', 'rating', 'mat', 'ideas', 'profile']];
+const RAIL = [['home', 'tests', 'tasks', 'journal', 'cards', 'ai', 'nbk', 'timer'], ['olymp', 'rating', 'mat', 'ideas', 'profile']];
 const RAILT = { ai: 'AI', nbk: 'NotebookLM' };
 const railLink = (k, active) => `<a href="#${k}" class="${k === active ? 'on' : ''}" ${k === active ? 'aria-current="page"' : ''} title="${NAVT[k]}"><span class="pi">${ico(k)}${k === 'journal' ? jBadge() : nBadge(k)}</span><span>${RAILT[k] || NAVT[k]}</span></a>`;
-const MORE = ['nbk', 'timer', 'cards', 'mat', 'olymp', 'rating', 'ideas', 'profile'];
+const MORE = ['tasks', 'nbk', 'timer', 'cards', 'mat', 'olymp', 'rating', 'ideas', 'profile'];
 const curTheme = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 function toggleTheme() {
   const t = curTheme() === 'dark' ? 'light' : 'dark';
@@ -1186,7 +1189,7 @@ function shell(active, inner) {
   if (me && stGet()) stTick();
   return $('#view');
 }
-const nbCount = k => k === 'profile' ? repNew : k === 'ideas' ? ideaNew : k === 'admin' ? repOpen + ideaOpen : k === 'mat' ? matPend : k === 'more' ? repNew + repOpen + matPend + ideaNew + ideaOpen : 0;
+const nbCount = k => k === 'profile' ? repNew : k === 'ideas' ? ideaNew : k === 'admin' ? repOpen + ideaOpen : k === 'tasks' ? taskDue : k === 'mat' ? matPend : k === 'more' ? taskDue + repNew + repOpen + matPend + ideaNew + ideaOpen : 0;
 const nBadge = k => { const n = nbCount(k); return `<i class="nbadge" data-nb="${k}" ${n ? '' : 'hidden'}>${n > 99 ? '99+' : n}</i>`; };
 function paintBadges() { $$('[data-nb]').forEach(b => { const n = nbCount(b.dataset.nb); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }); }
 let matPend = 0; // материалы учеников, ждущие проверки (для админа)
@@ -1195,6 +1198,8 @@ async function refreshMatPend() {
   const { count, error } = await sb.from('materials').select('id', { count: 'exact', head: true }).eq('status', 'pending');
   matPend = error ? 0 : count || 0; paintBadges();
 }
+let taskDue = 0; // задачи, которые пора повторить
+async function refreshTasks() { if (!me) return; taskDue = Number(await soft(sb.rpc('task_due_count'), 0)) || 0; paintBadges(); }
 let ideaNew = 0, ideaOpen = 0; // идеи: непрочитанные ответы (автор) и новые идеи (админ)
 async function refreshIdeas() {
   if (!me) return;
@@ -4154,6 +4159,100 @@ async function ideasAdmin(box) {
   draw();
 }
 
+// ================== Банк задач ==================
+// Ответы проверяет сервер (task_answer), он же назначает повторение: 1 → 3 → 7 → 16 → 35 → 90 дней.
+const TK_LV = { 1: 'лёгкая', 2: 'средняя', 3: 'сложная' };
+const tkDate = d => { const n = Math.max(1, Math.round((new Date(d) - Date.now()) / 864e5)); return n === 1 ? 'завтра' : `через ${n} ${plural(n, 'день', 'дня', 'дней')}`; };
+async function tasksView(params) {
+  const view = shell('tasks', loading());
+  let topics;
+  try { topics = await rpc('task_topic_stats'); } catch (e) { return fail(view, e); }
+  if (!document.body.contains(view)) return;
+  const known = new Set(topics.map(t => t.slug));
+  const sel = new Set((params.get('t') ? params.get('t').split(',') : store.get('tb_tktopics') || []).filter(x => known.has(x)));
+  let level = store.get('tb_tklevel') || 0;
+  const draw = () => {
+    const on = sel.size ? topics.filter(t => sel.has(t.slug)) : topics, sections = [...new Set(topics.map(t => t.section))];
+    store.set('tb_tktopics', [...sel]); store.set('tb_tklevel', level);
+    view.innerHTML = `<h1>Задачи</h1><p class="muted">Выбери темы и решай. Решённая задача вернётся через 1, 3, 7, 16, 35 и 90 дней, а с ошибкой — уже завтра.</p>
+      <div class="card sect"><div class="small muted">${sel.size ? 'Темы: ' + on.map(t => esc(t.title)).join(', ') : 'Темы не выбраны — берём все'}</div>
+        <div class="row" style="margin:10px 0"><span class="small muted">Сложность</span><div class="seg">${[[0, 'Любая'], [1, 'Лёгкая'], [2, 'Средняя'], [3, 'Сложная']].map(([k, t]) => `<button data-lv="${k}" class="${k === level ? 'on' : ''}" aria-pressed="${k === level}">${t}</button>`).join('')}</div></div>
+        <div class="row"><button class="btn" data-go="mix">Решать</button><button class="btn sec" data-go="due">Только повторение</button><button class="btn sec" data-go="new">Только новые</button><button class="btn ghost" data-go="all">Все подряд</button>${sel.size ? '<button class="btn ghost" id="tkclr">Сбросить темы</button>' : ''}</div></div>
+      ${topics.length ? '' : '<div class="empty">Задач пока нет.</div>'}
+      ${sections.map(sc => `<div class="sect"><h2>${esc(sc)}</h2><div class="tkt">${topics.filter(t => t.section === sc).map(t => `<button class="chip ${sel.has(t.slug) ? 'on' : ''}" data-tp="${esc(t.slug)}" aria-pressed="${sel.has(t.slug)}" title="Решено верно: ${t.solved} из ${t.total}">${esc(t.title)} <small>${t.solved}/${t.total}</small>${Number(t.due) ? `<span class="dd" title="Пора повторить">${t.due}</span>` : ''}</button>`).join('')}</div></div>`).join('')}
+      ${me.is_admin ? `<div class="card sect"><h2 style="margin-top:0">Загрузить задачи</h2><p class="small muted">Файл JSON: <code>{"topics":[{"slug":"hardy","title":"Харди–Вайнберг","section":"Эволюция"}],"tasks":[{"id":"my-1","kind":"choice","level":2,"topics":["hardy"],"body":"Условие","options":[{"l":"A","h":"…"},{"l":"B","h":"…"}],"answer":"B","solution":"Решение"}]}</code><br>kind: choice — один ответ, multi — несколько («ACD»), number — число (можно указать tol — допуск и unit — единицу). Задача с тем же id обновится.</p>
+        <input type="file" id="tkf" accept=".json,application/json" aria-label="Файл с задачами"></div>` : ''}`;
+    $$('[data-tp]', view).forEach(b => b.onclick = () => { const k = b.dataset.tp; sel.has(k) ? sel.delete(k) : sel.add(k); const y = scrollY; draw(); scrollTo(0, y); });
+    $$('[data-lv]', view).forEach(b => b.onclick = () => { level = +b.dataset.lv; draw(); });
+    $('#tkclr', view) && ($('#tkclr', view).onclick = () => { sel.clear(); draw(); });
+    $$('[data-go]', view).forEach(b => b.onclick = () => taskRun(view, { topics: sel.size ? [...sel] : null, mode: b.dataset.go, level: level || null, titles: new Map(topics.map(t => [t.slug, t.title])) }));
+    const f = $('#tkf', view);
+    if (f) f.onchange = async () => {
+      try {
+        let data; try { data = JSON.parse(await f.files[0].text()); } catch { throw new Error('Это не JSON'); }
+        const n = await rpc('tasks_import', { p: data });
+        toast(`Загружено: ${n} ${plural(n, 'задача', 'задачи', 'задач')}`); tasksView(params);
+      } catch (e) { f.value = ''; confirmBox('Не загружено: ' + e.message, 'Понятно'); }
+    };
+  };
+  draw();
+}
+async function taskRun(view, o) {
+  const back = () => tasksView(new URLSearchParams());
+  view.innerHTML = loading();
+  let qs;
+  try {
+    const ids = (await rpc('task_queue', { p_topics: o.topics, p_mode: o.mode, p_level: o.level, p_limit: 20 })).map(Number);
+    const { data, error } = ids.length ? await sb.from('tasks').select('id,kind,body,options,unit,level,topics,source').in('id', ids) : { data: [] };
+    if (error) throw error;
+    const by = new Map(data.map(t => [Number(t.id), t])); qs = ids.map(i => by.get(i)).filter(Boolean);
+  } catch (e) { return fail(view, e); }
+  if (!document.body.contains(view)) return;
+  if (!qs.length) {
+    view.innerHTML = `<div class="empty"><h2>${o.mode === 'due' ? 'Повторять пока нечего 🎉' : 'Таких задач сейчас нет'}</h2><p>${o.mode === 'due' ? 'Решай новые задачи — они сами вернутся в срок.' : 'Выбери другие темы или сложность, либо нажми «Все подряд».'}</p><button class="btn" id="tkb">К темам</button></div>`;
+    $('#tkb', view).onclick = back; return;
+  }
+  let i = 0, good = 0, answered = 0;
+  const step = () => {
+    if (i >= qs.length) {
+      view.innerHTML = `<div class="empty"><h2>Верно ${good} из ${answered}</h2><p>Задачи вернутся на повторение в свой срок.</p><div class="row" style="justify-content:center"><button class="btn" id="tkm">Ещё задачи</button><button class="btn sec" id="tkb">К темам</button></div></div>`;
+      $('#tkm', view).onclick = () => taskRun(view, o); $('#tkb', view).onclick = back; return;
+    }
+    const t = qs[i], pick = new Set(); let busy = false;
+    view.innerHTML = `<div class="tbar"><div class="row"><div class="grow"><b>Задача ${i + 1} из ${qs.length}</b><div class="small muted">верно ${good}</div></div><button class="btn sm ghost" id="tkb">Выйти</button></div></div>
+      <div class="q"><div class="qhead">${t.topics.map(x => `<span class="tag">${esc(o.titles.get(x) || x)}</span>`).join(' ')} <span class="small muted">${TK_LV[t.level] || ''}</span></div>
+      <div class="qbody">${clean(t.body)}</div>${t.kind === 'multi' ? '<p class="small muted">Может быть несколько верных ответов.</p>' : ''}
+      ${t.kind === 'number' ? `<div class="tknum"><input id="tkn" inputmode="text" autocomplete="off" placeholder="Число" aria-label="Ответ">${t.unit ? `<span>${esc(t.unit)}</span>` : ''}</div>`
+        : `<div class="optl">${t.options.map(x => `<button class="opt" data-l="${esc(x.l)}" aria-pressed="false"><span class="L">${esc(x.l)}</span><span>${clean(x.h)}</span></button>`).join('')}</div>`}
+      <div id="tkr"></div><div class="row" id="tka" style="margin-top:14px"><button class="btn" id="tko">Ответить</button><button class="btn ghost" id="tkd">Не знаю</button></div></div>`;
+    $('#tkb', view).onclick = back;
+    $$('.opt', view).forEach(b => b.onclick = () => {
+      const l = b.dataset.l;
+      if (t.kind === 'choice') pick.clear();
+      pick.has(l) ? pick.delete(l) : pick.add(l);
+      $$('.opt', view).forEach(x => { const s = pick.has(x.dataset.l); x.classList.toggle('sel', s); x.setAttribute('aria-pressed', s); });
+    });
+    const send = async a => {
+      if (busy) return; busy = true;
+      let r;
+      try { r = await rpc('task_answer', { p_task: t.id, p_answer: a }); } catch (e) { busy = false; return toast(e.message); }
+      if (!document.body.contains(view) || !$('#tkr', view)) return;
+      answered++; if (r.ok) good++;
+      $$('.opt', view).forEach(b => { const l = b.dataset.l; b.disabled = true; b.classList.remove('sel'); if (r.answer.includes(l)) b.classList.add('ok'); else if (pick.has(l)) b.classList.add('bad'); });
+      if ($('#tkn', view)) $('#tkn', view).disabled = true;
+      const right = t.kind === 'number' ? r.answer.replace('.', ',') + (t.unit ? ' ' + t.unit : '') : r.answer.split('').join(', ');
+      $('#tkr', view).innerHTML = `<div class="tksol ${r.ok ? '' : 'bad'}" role="status"><b>${r.ok ? 'Верно' : 'Неверно'}.</b> Ответ: ${esc(right)}${r.solution ? `<div class="qbody">${clean(r.solution)}</div>` : ''}<div class="small muted">Повторение ${tkDate(r.due)}</div></div>`;
+      $('#tka', view).innerHTML = `<button class="btn" id="tkx">${i < qs.length - 1 ? 'Следующая' : 'Итог'}</button>`;
+      $('#tkx', view).onclick = () => { i++; step(); scrollTo(0, 0); }; $('#tkx', view).focus();
+      refreshTasks();
+    };
+    const go = () => { const a = t.kind === 'number' ? $('#tkn', view).value.trim() : [...pick].sort().join(''); if (!a) return toast('Сначала дай ответ'); send(a); };
+    $('#tko', view).onclick = go; $('#tkd', view).onclick = () => send('');
+    const n = $('#tkn', view); if (n) n.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+  };
+  step();
+}
+
 // ================== Маршруты и старт ==================
 function route() {
   if (!me) return;
@@ -4174,6 +4273,7 @@ function route() {
   if (h === 'search') return searchView(qstr ? new URLSearchParams(qstr).get('q') || '' : '');
   if (h === 'build') return builderView();
   if (h === 'timer') return timerView();
+  if (h === 'tasks') return tasksView(new URLSearchParams(qstr || ''));
   if (h === 'ideas') return ideasView();
   if (h === 'profile') return profileView();
   if (h === 'admin') return adminView();
@@ -4188,7 +4288,7 @@ async function boot() {
   route();
   if (needGrade()) gradeDialog();
   stEnsureTicker(); stFlush();
-  refreshJournalBadge(); refreshReports(); refreshMatPend(); refreshIdeas();
+  refreshJournalBadge(); refreshReports(); refreshMatPend(); refreshIdeas(); refreshTasks();
 }
 addEventListener('hashchange', route);
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { me = null; authView(); } });
