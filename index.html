@@ -3055,8 +3055,12 @@ async function loadDecks() {
 }
 
 // Части учебника Кэмпбелла: каждая — одна строка колод, листается вбок
-const CUNITS = [[1, 5, '🧪 Химия жизни'], [6, 12, '🔬 Клетка'], [13, 21, '🧬 Генетика'], [22, 26, '🦕 Эволюция'],
-  [27, 34, '🌿 Разнообразие жизни'], [35, 39, '🌱 Растения'], [40, 51, '🫀 Животные'], [52, 56, '🌍 Экология']];
+// Карточки пронумерованы по 9-му изданию (по нему читает команда), а chapters.id (тесты) — по 12-му.
+// Ключ — глава 12-го изд., значение — глава 9-го; остальные номера совпадают.
+const ED9 = { 6: 8, 7: 6, 8: 7, 9: 11, 10: 9, 11: 10, 19: 20, 20: 21, 21: 22, 22: 26, 26: 19, 41: 45, 42: 41, 43: 42, 45: 46, 46: 47, 47: 43, 51: 52, 52: 51 };
+const deckCh = d => ED9[d.chapter_id] || d.chapter_id;
+const CUNITS = [[1, 5, '🧪 Химия жизни'], [6, 12, '🔬 Клетка'], [13, 21, '🧬 Генетика'], [22, 25, '🦕 Эволюция'],
+  [26, 34, '🌿 Разнообразие жизни'], [35, 39, '🌱 Растения'], [40, 51, '🫀 Животные'], [52, 56, '🌍 Экология']];
 // Курс колоды: по её главе; колода без главы — по полю course (старые колоды — Кэмпбелл)
 const deckCourse = d => d.chapter_id ? courseById(d.chapter_id) : COURSES[d.course] ? d.course : 'campbell';
 const deckVisible = d => deckCourse(d) === course && (!d.chapter_id || d.chapter_id > 1000 || allChapters.some(c => c.id === d.chapter_id));
@@ -3068,8 +3072,8 @@ async function cardsView() {
     const vis = decks.filter(deckVisible);
     const sum = k => vis.reduce((s, d) => s + Number(deckStats[d.id]?.[k] || 0), 0);
     const due = sum('due'), fresh = Math.min(sum('fresh'), newLeftToday());
-    const byCh = (a, b) => (a.chapter_id || 0) - (b.chapter_id || 0) || a.title.localeCompare(b.title, 'ru');
-    const inUnit = (d, u) => d.chapter_id >= u[0] && d.chapter_id <= u[1] && chapters.some(c => c.id === d.chapter_id);
+    const byCh = (a, b) => (deckCh(a) || 0) - (deckCh(b) || 0) || a.title.localeCompare(b.title, 'ru');
+    const inUnit = (d, u) => deckCh(d) >= u[0] && deckCh(d) <= u[1] && chapters.some(c => c.id === d.chapter_id);
     const units = course === 'campbell' ? CUNITS : [[chId(1), chId(99), `${COURSES[course].e} Колоды по главам`]];
     const groups = [...units.map(u => ({ t: u[2], sub: course === 'campbell' ? `гл. ${u[0]}–${u[1]}` : '', ds: vis.filter(d => inUnit(d, u)).sort(byCh) })),
       { t: '📦 Другие колоды', sub: '', ds: vis.filter(d => !units.some(u => inUnit(d, u))).sort(byCh) }].filter(g => g.ds.length);
@@ -3080,7 +3084,7 @@ async function cardsView() {
       ${groups.map(g => { const due = g.ds.reduce((n, d) => n + Number(deckStats[d.id]?.due || 0), 0);
         return `<div class="dsh"><h3 class="gh">${g.t} <small>${g.sub}${g.sub ? ' · ' : ''}${g.ds.length} ${plural(g.ds.length, 'колода', 'колоды', 'колод')}</small></h3>${due ? `<span class="tag ok">${due} к повторению</span>` : ''}</div>
         <div class="dshelf">${g.ds.map(d => { const s = deckStats[d.id] || {}, c = chapters.find(x => x.id === d.chapter_id);
-        return `<button class="ch deck ${s.due ? 'hasdue' : ''}" data-d="${d.id}">${c ? `<span class="dch" title="${esc(c.title)}">Гл. ${chNo(c.id)}</span>` : ''}<span class="t">${esc(d.title)}</span>
+        return `<button class="ch deck ${s.due ? 'hasdue' : ''}" data-d="${d.id}">${c ? `<span class="dch" title="${esc(d.title)}">Гл. ${chNo(deckCh(d))}</span>` : ''}<span class="t">${esc(d.title)}</span>
           <span class="dk"><span class="due">${s.due || 0}</span><span class="new">${s.fresh || 0}</span><span class="muted">из ${s.total || 0}</span></span></button>`; }).join('')}</div>`; }).join('')}`
       : `<div class="empty"><h2>Колод пока нет</h2><p>${me.is_admin ? 'Нажми «Импорт из Anki» и выбери файл .apkg или текстовый экспорт.' : 'Админ скоро загрузит колоды.'}</p></div>`}
       <p class="small muted" style="margin-top:22px"><span class="dk"><span class="due">0</span></span> — к повторению сегодня, <span class="dk"><span class="new">0</span></span> — новые. Каждая оценка карточки = 1 очко в рейтинге.</p>`;
@@ -3094,11 +3098,11 @@ async function cardsView() {
 function deckDialog(d) {
   const s = deckStats[d.id] || {};
   const chOpts = chOptions(d.chapter_id, '— без главы —');
-  dialog(`<div class="small muted">${d.chapter_id ? esc(chTitle(d.chapter_id)) : 'Колода'}</div><h2>${esc(d.title)}</h2>
+  dialog(`<div class="small muted">${!d.chapter_id ? 'Колода' : d.chapter_id < 100 ? `Кэмпбелл, 9-е изд., гл. ${deckCh(d)}` : esc(chTitle(d.chapter_id))}</div><h2>${esc(d.title)}</h2>
     <p class="muted small">Всего ${s.total || 0} · к повторению ${s.due || 0} · новых ${s.fresh || 0} (сегодня можно ещё ${newLeftToday()})</p>
     <div class="opts"><button class="btn" data-k="go">Учить</button><button class="btn sec" data-k="br">Посмотреть карточки</button></div>
     ${me.is_admin ? `<details style="margin-top:16px"><summary class="small">Настройки колоды (админ)</summary>
-      <label for="dt">Название</label><input id="dt" value="${esc(d.title)}"><label for="dc">Глава</label><select id="dc">${chOpts}</select>
+      <label for="dt">Название</label><input id="dt" value="${esc(d.title)}"><label for="dc">Глава теста (Кэмпбелл — по 12-му изд.)</label><select id="dc">${chOpts}</select>
       ${deckCourseCol ? `<label for="dcr">Курс (если колода без главы)</label><select id="dcr">${COURSE_KEYS.map(k => `<option value="${k}" ${deckCourse(d) === k ? 'selected' : ''}>${COURSES[k].e} ${COURSES[k].t}</option>`).join('')}</select>` : ''}
       <div class="row" style="margin-top:12px"><button class="btn sm" data-k="sv">Сохранить</button><button class="btn sm warn" data-k="del">Удалить колоду</button></div></details>` : ''}`, (dl, close) => {
     $('[data-k=go]', dl).onclick = () => { close(); studyView([d.id], d.title); };
