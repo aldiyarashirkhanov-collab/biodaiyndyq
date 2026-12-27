@@ -2112,9 +2112,9 @@ const logicMem = new Map(); // `${qid}:${ch}` → {why, text}: черновик 
 function logicPanel(box, qid, ch, focus) {
   const key = `${qid}:${ch}`, m = logicMem.get(key) || { why: '', text: '' }; logicMem.set(key, m);
   voiceStop();
-  box.innerHTML = `<div class="lgc"><label for="lg${qid}">Какой была твоя логика, когда ты отмечал ответ ${esc(ch)}?</label>
-    <p class="small muted">Опиши свои мысли по порядку: что сначала пришло в голову, какие варианты отпали и почему остался ${esc(ch)}. Говори как было, не подгоняй под правильный ответ.</p>
-    <textarea id="lg${qid}" rows="4" maxlength="2000" placeholder="Сначала мне показалось, что…  Эти варианты отпали, потому что…  Остался ${esc(ch)}, потому что…">${esc(m.why)}</textarea>
+  box.innerHTML = `<div class="lgc"><label for="lg${qid}">${ch ? `Какой была твоя логика, когда ты отмечал ответ ${esc(ch)}?` : 'Какой была твоя логика в этом вопросе?'}</label>
+    <p class="small muted">${ch ? `Опиши свои мысли по порядку: что сначала пришло в голову, какие варианты отпали и почему остался ${esc(ch)}.` : 'Ответа здесь нет, но мысли важны: что пришло в голову, между чем были сомнения, на чём мысль остановилась?'} Говори как было, не подгоняй под правильный ответ.</p>
+    <textarea id="lg${qid}" rows="4" maxlength="2000" placeholder="Сначала мне показалось, что…  ${ch ? `Эти варианты отпали, потому что…  Остался ${esc(ch)}, потому что…` : 'Сомнения были между…  Дальше непонятно, потому что…'}">${esc(m.why)}</textarea>
     <div class="row lgb"><button class="btn sm ghost" type="button" data-lv aria-pressed="false">${VOICE_T}</button><button class="btn sm" type="button" data-lg>${m.text ? 'Разобрать заново' : 'Разобрать мою логику'}</button></div>
     <p class="small muted" data-ls role="status"></p>
     <button class="lnk small" type="button" data-lx>Не помню, просто объясни</button></div><div data-lo>${m.text ? md(m.text) : ''}</div>`;
@@ -2135,11 +2135,11 @@ function logicPanel(box, qid, ch, focus) {
   if (focus && !m.text) ta.focus({ preventScroll: true });
 }
 // Кнопки «Объясни» и «5 похожих» под вопросом (разбор теста, журнал ошибок)
-const aiBar = (qid, chosen) => `<div class="aibar"><button class="btn sm ghost aib" data-aix="${qid}" data-ch="${esc(chosen || '')}">${chosen ? '✨ Разобрать' : '✨ Объясни'}</button><button class="btn sm ghost aib" data-ais="${qid}">🔁 5 похожих</button></div><div class="aiout" data-aio="${qid}"></div>`;
+const aiBar = (qid, chosen) => `<div class="aibar"><button class="btn sm ghost aib" data-aix="${qid}" data-ch="${esc(chosen || '')}">✨ Разобрать</button><button class="btn sm ghost aib" data-ais="${qid}">🔁 5 похожих</button></div><div class="aiout" data-aio="${qid}"></div>`;
 function bindAI(root) {
   $$('[data-aix]', root).forEach(b => b.onclick = () => {
     const qid = +b.dataset.aix, ch = b.dataset.ch, box = root.querySelector(`[data-aio="${qid}"]`);
-    if (ch) logicPanel(box, qid, ch, true); else aiExplain(box, qid, ch); // не ответил — разбирать нечего
+    logicPanel(box, qid, ch, true);
   });
   $$('[data-ais]', root).forEach(b => b.onclick = async () => {
     const qid = +b.dataset.ais, box = root.querySelector(`[data-aio="${qid}"]`);

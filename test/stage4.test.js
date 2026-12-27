@@ -139,6 +139,16 @@ const calls = p => p.evaluate(() => window.__AICALLS);
   ok(await p.locator('#hint').count() === 0, 'с таймером (режим олимпиады) подсказок нет');
   await p.context().close();
 
+  // --- вопрос без ответа: логику спрашиваем тоже ---
+  p = await open(b, phone, '#journal', { admin: false });
+  await p.evaluate(() => { document.querySelector('.jc [data-aix]').dataset.ch = ''; });
+  await p.click('.jc [data-aix]');
+  ok(/Какой была твоя логика в этом вопросе/.test(await p.textContent('.jc .lgc')) && !(await calls(p)).length, 'без ответа: сначала вопрос о логике');
+  await p.fill('.jc .lgc textarea', 'не хватило времени'); await p.click('.jc [data-lg]'); await p.waitForTimeout(300);
+  ok((await calls(p)).at(-1).action === 'logic' && /спутал ядро/.test(await p.textContent('.jc .aiout')), 'без ответа: разбор показан');
+  await p.locator('.jc .lgc').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(out, 's4-phone-blank.png') });
+  await p.context().close();
+
   // --- журнал ошибок и лимит ---
   p = await open(b, ipad, '#journal', { admin: false, theme: 'dark' });
   ok(await p.locator('.jc [data-aix]').count() === 1 && await p.locator('#jadv').count() === 1, 'журнал: «Объясни» и «Совет AI»');
