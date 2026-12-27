@@ -91,6 +91,11 @@ r = await call(T_DANA, { action: 'hint', question_id: q5 });
 ok(r.status === 200 && !/C\)|пируват/.test(r.text) && calls.length === before + 2, 'подсказка со спойлером отброшена, вторая без ответа');
 ok((await call(T_DANA, { action: 'hint', question_id: qt })).status === 403, 'в олимпиадных турах подсказок нет');
 
+// разбор логики ученика
+r = await call(T_DANA, { action: 'logic', question_id: q2, chosen: 'A', why: 'думал, что всё идёт в ядре' });
+ok(r.status === 200 && /думал, что всё идёт в ядре/.test(calls.at(-1)!.prompt) && /выбрал A — неверно/.test(calls.at(-1)!.prompt), 'логика: рассуждение и выбор ушли в запрос');
+ok((await call(T_DANA, { action: 'logic', question_id: q2, chosen: 'A', why: ' ' })).status === 400, 'логика: пустое рассуждение — 400');
+
 // похожие вопросы
 r = await call(T_DANA, { action: 'similar', question_id: q1 });
 ok(r.status === 200 && r.items?.length === 5 && calls.at(-1)!.json, '5 похожих вопросов в JSON');

@@ -510,6 +510,8 @@ input,select,textarea{border-width:1.5px;border-radius:10px}
 .act.hot{background:var(--mint);border-color:var(--g2l)}
 .tbtn{border-radius:999px;border-width:1.5px}
 .aitxt{background:var(--soft);border:1.5px solid var(--line)}
+.lgc{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}.lgc label{display:block;margin:0 0 2px;font-weight:600;font-size:16px;color:inherit}.lgc p{margin:0 0 8px}.lgc textarea{width:100%;min-height:96px}
+.lgb{gap:8px;margin:8px 0}.lgb .btn{min-height:44px}.lgb .rec{border-color:var(--bad);color:var(--bad)}.lgc [data-ls]:empty{display:none}.lgc .lnk{background:none;border:0;padding:8px 0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}
 .qhint:has(>p){background:var(--sun);border:1.5px dashed var(--sunb);color:var(--sunt);border-radius:10px;padding:10px 12px;font-size:15px}.qhint>p{margin:0}
 /* шапка */
 header.top{background:color-mix(in srgb,var(--page) 90%,transparent);border-bottom-width:1.5px}
@@ -2065,12 +2067,79 @@ function bindSim(box, items, qid) {
     catch (e) { more.disabled = false; more.textContent = 'Ещё 5 (новый запрос)'; toast(e.message); }
   };
 }
+const aiExplain = (box, qid, ch) => aiInto(box, `x${qid}:${ch}`, () => aiCall('explain', { question_id: qid, chosen: ch }));
+
+// ---------- голосовой ввод: речь → текст прямо в поле (распознаёт браузер) ----------
+let voice = null; // {rec, btn} — одновременно слушаем только одно поле
+const VOICE_T = '🎤 Сказать голосом';
+function voiceStop() { const v = voice; if (!v) return; voice = null; v.btn.textContent = VOICE_T; v.btn.classList.remove('rec'); v.btn.setAttribute('aria-pressed', 'false'); try { v.rec.stop(); } catch {} }
+// Android присылает каждый кусок вместе с предыдущими — такие повторы склеиваем
+function voiceJoin(parts) {
+  const out = [];
+  for (const raw of parts) { const t = raw.trim(); if (!t) continue; const last = out.at(-1);
+    if (last && t.toLowerCase().startsWith(last.toLowerCase())) out[out.length - 1] = t; else out.push(t); }
+  return out.join(' ');
+}
+function voiceToggle(btn, ta, say) {
+  if (voice) { const same = voice.btn === btn; voiceStop(); if (same) return; }
+  const kb = 'Нажми 🎤 на клавиатуре телефона и диктуй — текст появится здесь.';
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { ta.focus(); say(kb); return; }
+  const rec = new SR(), base = ta.value.trim(), me_ = { rec, btn };
+  rec.lang = 'ru-RU'; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => { // последние слова могут прийти уже после «Стоп» — их тоже берём, если поле не правили и не отправили
+    if (me_.off || (voice && voice !== me_)) return;
+    ta.value = [base, voiceJoin([...e.results].map(r => r[0].transcript))].filter(Boolean).join(' ').slice(0, 2000);
+    ta.dispatchEvent(new CustomEvent('voice'));
+  };
+  rec.onerror = e => {
+    if (voice === me_) voiceStop();
+    if (e.error === 'aborted') return;
+    say(e.error === 'no-speech' ? 'Ничего не услышал. Нажми ещё раз и говори ближе к телефону.'
+      : e.error === 'not-allowed' ? 'Нет доступа к микрофону. Разреши его в настройках браузера. Или так: ' + kb[0].toLowerCase() + kb.slice(1)
+      : 'Голос здесь не работает. ' + kb);
+  };
+  rec.onend = () => { if (voice === me_) voiceStop(); };
+  ta.addEventListener('input', () => { me_.off = true; if (voice === me_) voiceStop(); }, { once: true }); // начал править руками — не затираем
+  voice = me_; btn.textContent = '⏹ Стоп, слушаю…'; btn.classList.add('rec'); btn.setAttribute('aria-pressed', 'true'); say('');
+  try { rec.start(); } catch { voiceStop(); ta.focus(); say(kb); }
+  return me_;
+}
+addEventListener('hashchange', voiceStop);
+
+// ---------- разбор логики: сначала спрашиваем, как ты думал, потом AI чинит именно эту цепочку ----------
+const logicMem = new Map(); // `${qid}:${ch}` → {why, text}: черновик и ответ живут до перезагрузки
+function logicPanel(box, qid, ch, focus) {
+  const key = `${qid}:${ch}`, m = logicMem.get(key) || { why: '', text: '' }; logicMem.set(key, m);
+  voiceStop();
+  box.innerHTML = `<div class="lgc"><label for="lg${qid}">Почему ты выбрал ${esc(ch)}?</label>
+    <p class="small muted">Расскажи, как думал в тот момент, шаг за шагом. Не подгоняй под правильный ответ: так AI найдёт, где мысль свернула не туда.</p>
+    <textarea id="lg${qid}" rows="4" maxlength="2000" placeholder="Сначала я подумал, что…  Поэтому убрал варианты…  Сомневался между…">${esc(m.why)}</textarea>
+    <div class="row lgb"><button class="btn sm ghost" type="button" data-lv aria-pressed="false">${VOICE_T}</button><button class="btn sm" type="button" data-lg>${m.text ? 'Разобрать заново' : 'Разобрать мою логику'}</button></div>
+    <p class="small muted" data-ls role="status"></p>
+    <button class="lnk small" type="button" data-lx>Не помню, просто объясни</button></div><div data-lo>${m.text ? md(m.text) : ''}</div>`;
+  const ta = $('textarea', box), go = $('[data-lg]', box), o = $('[data-lo]', box), say = t => { $('[data-ls]', box).textContent = t; };
+  let v = null;
+  ta.addEventListener('input', () => { m.why = ta.value; }); ta.addEventListener('voice', () => { m.why = ta.value; });
+  $('[data-lv]', box).onclick = e => { v = voiceToggle(e.currentTarget, ta, say) || v; };
+  $('[data-lx]', box).onclick = () => { voiceStop(); if (v) v.off = true; aiExplain(o, qid, ch); };
+  go.onclick = async () => {
+    voiceStop(); if (v) v.off = true;
+    const why = ta.value.trim();
+    if (why.length < 3) { say('Сначала напиши или скажи, как ты думал. Хватит пары слов.'); ta.focus(); return; }
+    say(''); go.disabled = true; o.innerHTML = '<div class="aiload"><span class="spin"></span> AI разбирает твою логику…</div>';
+    try { const r = await aiCall('logic', { question_id: qid, chosen: ch, why }); m.text = r.text; o.innerHTML = md(r.text); go.textContent = 'Разобрать заново'; }
+    catch (e) { o.innerHTML = aiErr(e); }
+    go.disabled = false;
+  };
+  if (focus && !m.text) ta.focus({ preventScroll: true });
+}
 // Кнопки «Объясни» и «5 похожих» под вопросом (разбор теста, журнал ошибок)
-const aiBar = (qid, chosen) => `<div class="aibar"><button class="btn sm ghost aib" data-aix="${qid}" data-ch="${esc(chosen || '')}">✨ Объясни</button><button class="btn sm ghost aib" data-ais="${qid}">🔁 5 похожих</button></div><div class="aiout" data-aio="${qid}"></div>`;
+const aiBar = (qid, chosen) => `<div class="aibar"><button class="btn sm ghost aib" data-aix="${qid}" data-ch="${esc(chosen || '')}">${chosen ? '✨ Разобрать' : '✨ Объясни'}</button><button class="btn sm ghost aib" data-ais="${qid}">🔁 5 похожих</button></div><div class="aiout" data-aio="${qid}"></div>`;
 function bindAI(root) {
   $$('[data-aix]', root).forEach(b => b.onclick = () => {
     const qid = +b.dataset.aix, ch = b.dataset.ch, box = root.querySelector(`[data-aio="${qid}"]`);
-    aiInto(box, `x${qid}:${ch}`, () => aiCall('explain', { question_id: qid, chosen: ch }));
+    if (ch) logicPanel(box, qid, ch, true); else aiExplain(box, qid, ch); // не ответил — разбирать нечего
   });
   $$('[data-ais]', root).forEach(b => b.onclick = async () => {
     const qid = +b.dataset.ais, box = root.querySelector(`[data-aio="${qid}"]`);
@@ -2080,7 +2149,8 @@ function bindAI(root) {
   // уже открытые раньше ответы показываем сразу
   $$('[data-aio]', root).forEach(box => {
     const qid = box.dataset.aio, ch = root.querySelector(`[data-aix="${qid}"]`)?.dataset.ch ?? '';
-    if (aiMem.has(`x${qid}:${ch}`)) box.innerHTML = md(aiMem.get(`x${qid}:${ch}`));
+    if (logicMem.has(`${qid}:${ch}`)) logicPanel(box, +qid, ch);
+    else if (aiMem.has(`x${qid}:${ch}`)) box.innerHTML = md(aiMem.get(`x${qid}:${ch}`));
   });
 }
 // Совет по ошибкам — диалог (журнал, после теста, страница AI)
@@ -2115,7 +2185,7 @@ async function aiView() {
         <form class="chatf" id="chatf"><textarea id="chatq" rows="2" maxlength="2000" placeholder="Спроси про любую тему по биологии…" aria-label="Вопрос"></textarea><button class="btn" id="chats" aria-label="Отправить">➤</button></form>
         <div class="row" style="justify-content:space-between"><span class="small muted">Каждое сообщение — 1 запрос. История живёт до перезагрузки страницы.</span><button class="lnk small" id="chatc">очистить</button></div></section>
       <section class="card"><h2 style="margin:0 0 6px">🎯 Совет по ошибкам</h2><p class="small muted" style="margin:0 0 10px">Что повторить по твоим ошибкам и слабым темам. Один совет в день — бесплатно открывать снова.</p><div id="advbox"><button class="btn" id="advgo">Получить совет</button></div>
-        <h3 style="margin:18px 0 6px">Где ещё есть AI</h3><ul class="small aiw"><li><b>✨ Объясни</b> и <b>🔁 5 похожих</b> — в разборе после теста и в журнале ошибок</li><li><b>💡 Подсказка</b> — во время теста (кроме режима олимпиады и туров)</li></ul></section>
+        <h3 style="margin:18px 0 6px">Где ещё есть AI</h3><ul class="small aiw"><li><b>✨ Разобрать</b> — расскажи (можно голосом), как ты думал, и AI найдёт сбой в логике; <b>🔁 5 похожих</b> — потренируйся. Обе кнопки в разборе после теста и в журнале ошибок</li><li><b>💡 Подсказка</b> — во время теста (кроме режима олимпиады и туров)</li></ul></section>
     </div>`;
   aiUsageChip();
   $('#advgo', view).onclick = () => aiInto($('#advbox', view), 'adv', () => aiCall('advice'));
