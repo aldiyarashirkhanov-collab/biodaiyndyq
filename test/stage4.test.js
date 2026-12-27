@@ -91,7 +91,7 @@ const calls = p => p.evaluate(() => window.__AICALLS);
   await firstWrong.locator('[data-aix]').click(); await p.waitForTimeout(300);
   const box = firstWrong.locator('.aiout');
   // сначала спрашивает логику
-  ok(/Почему ты выбрал A/.test(await box.textContent()) && !(await calls(p)).some(c => ['explain', 'logic'].includes(c.action)), 'разбор: сначала вопрос о логике, AI ещё не вызван');
+  ok(/Какой была твоя логика, когда ты отмечал ответ A/.test(await box.textContent()) && !(await calls(p)).some(c => ['explain', 'logic'].includes(c.action)), 'разбор: сначала вопрос о логике, AI ещё не вызван');
   await box.locator('[data-lg]').click();
   ok(/Сначала напиши или скажи/.test(await box.textContent()) && !(await calls(p)).some(c => c.action === 'logic'), 'пустая логика не отправляется');
   // голос: повтор кусков как на Android, поздние слова после «Стоп», ошибка доступа
