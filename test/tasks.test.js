@@ -12,6 +12,7 @@ window.__DB = { profiles: [{ id: 'u1', display_name: 'Айгерим', is_admin:
 const KEY = { 1: '3.92', 2: 'AC', 3: 'B' };
 window.__RPC = { chapter_stats: [], my_reports: [], task_due_count: 2,
   task_topic_stats: [{ slug: 'pka', title: 'pKa и буферы', section: 'Биохимия', total: 2, seen: 0, solved: 0, due: 0 }, { slug: 'hardy', title: 'Харди–Вайнберг', section: 'Эволюция', total: 2, seen: 2, solved: 1, due: 2 }],
+  task_topic_levels: [{ slug: 'pka', level: 2, total: 2, solved: 0, due: 0 }, { slug: 'hardy', level: 1, total: 1, solved: 1, due: 1 }, { slug: 'hardy', level: 2, total: 1, solved: 0, due: 1 }],
   task_queue: (a, db) => { window.__CALLS.push(['queue', a]); return a.p_mode === 'due' && a.p_level === 3 ? [] : db.tasks.filter(t => !a.p_topics || t.topics.some(x => a.p_topics.includes(x))).map(t => t.id); },
   task_answer: a => { window.__CALLS.push(['answer', a]); return { ok: a.p_answer.replace(',', '.') === KEY[a.p_task], answer: KEY[a.p_task], solution: 'Решение тут', due: new Date(Date.now() + 864e5 * 3).toISOString() }; },
   tasks_import: a => { window.__CALLS.push(['import', a]); return a.p.tasks.length; } };`;
@@ -32,6 +33,10 @@ async function open(b, dev, s, hash) {
     ok(!(await p.locator('#tkf').count()), `${name}: ученик не видит импорт`);
     await p.fill('#tks', 'харди'); ok(await p.locator('.tkc').count() === 1, `${name}: поиск темы`); await p.fill('#tks', '');
     await p.click('[data-sec="Биохимия"]'); ok(await p.locator('.tkc').count() === 1, `${name}: фильтр раздела`); await p.click('[data-sec=""]');
+    await p.click('[data-lv="1"]'); ok(await p.locator('.tkc').count() === 1 && /1 из 1/.test(await p.locator('.tkc').innerText()), `${name}: сложность фильтрует темы и счётчик`);
+    await p.screenshot({ path: path.join(out, `tasks-level-${name}.png`) });
+    await p.click('[data-lv="3"]'); ok(await p.locator('.tkc').count() === 0, `${name}: нет тем такой сложности`);
+    await p.click('[data-lv="0"]'); ok(await p.locator('.tkc').count() === 2, `${name}: любая сложность — все темы`);
     await p.click('[data-tp="hardy"]'); await p.screenshot({ path: path.join(out, `tasks-${name}.png`), fullPage: true });
     ok(await p.evaluate(() => { const s = document.querySelector('.tkseg').getBoundingClientRect(); return [...document.querySelectorAll('.tkseg button')].every(b => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().right <= s.right + 1); }), `${name}: сложность помещается`);
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: нет горизонтальной прокрутки`);

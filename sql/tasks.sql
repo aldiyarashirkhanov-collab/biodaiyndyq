@@ -131,6 +131,22 @@ as $$
   order by p.ord, p.title
 $$;
 
+-- Мой прогресс по темам отдельно для каждой сложности (фильтр «Сложность»)
+create or replace function public.task_topic_levels()
+returns table (slug text, level int, total bigint, solved bigint, due bigint)
+language sql stable security definer
+set search_path = public
+as $$
+  select p.slug, t.level, count(t.id), count(*) filter (where r.last_ok), count(*) filter (where r.due <= now())
+  from task_topics p
+  join tasks t on p.slug = any(t.topics) and t.published
+  left join task_reviews r on r.task_id = t.id and r.user_id = auth.uid()
+  where auth.uid() is not null
+  group by p.slug, t.level
+$$;
+revoke execute on function public.task_topic_levels() from public, anon;
+grant execute on function public.task_topic_levels() to authenticated, service_role;
+
 -- Очередь: due — срок повторения подошёл; new — ещё не решал; mix — сначала повторение, потом новые; all — любые.
 -- p_topics null — все темы, p_level null — любая сложность.
 create or replace function public.task_queue(p_topics text[], p_mode text default 'mix', p_level int default null, p_limit int default 20)
