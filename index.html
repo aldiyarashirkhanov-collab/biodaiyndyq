@@ -160,6 +160,7 @@ table.lb tr.me td{background:var(--mint)}
 .act .ai{font-size:20px;line-height:1;margin-bottom:4px;color:var(--g)}
 .act.hot{background:var(--mint);border-color:transparent}.act.hot .ai{color:var(--acc)}
 .act.hot.calm .ai{color:var(--g)}
+.ico.rep{width:auto;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap}
 .qtools{float:right;display:inline-flex;gap:4px;margin-top:-4px}
 .ico{border:1.5px solid var(--line);background:var(--bg);color:var(--mute);border-radius:10px;width:34px;height:32px;cursor:pointer;font-size:15px;line-height:1}
 .ico.on{color:light-dark(#d2452a,#e8a400);border-color:light-dark(#d2452a,#e8a400)}
@@ -623,6 +624,8 @@ a.btn{text-decoration:none}
 .tcrs{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px 0 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
 .tcrs .ce{font-size:17px;line-height:1}.tcrs .cv{color:var(--mute);font-size:11px}
 @media(max-width:430px){.tcrs .ct{display:none}.tcrs{padding:0 10px}}
+.tcmp{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 11px;border-radius:999px;border:0;background:#c43d1f;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}.tcmp .ic{width:18px;height:18px}
+@media(max-width:430px){header.top{gap:6px;padding:0 10px}.tcmp{padding:0 10px;font-size:13px}.tcmp .ic{display:none}.top [data-theme-btn]{display:none}}
 .crsl{display:grid;gap:8px;margin-top:12px}
 .crsl button{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit}
 .crsl button .ce{font-size:26px;line-height:1}.crsl button b{display:block}.crsl button small{color:var(--mute);font-size:13px}
@@ -1003,7 +1006,7 @@ async function toggleBookmark(qid, btn) {
   if (btn) { btn.classList.toggle('on', !on); btn.setAttribute('aria-pressed', String(!on)); btn.title = !on ? 'Убрать из закладок' : 'В закладки'; }
   toast(on ? 'Убрано из закладок' : 'Добавлено в закладки');
 }
-const qTools = q => `<span class="qtools"><button class="ico ${bookmarks.has(Number(q.id)) ? 'on' : ''}" data-bm="${q.id}" aria-pressed="${bookmarks.has(Number(q.id))}" title="${bookmarks.has(Number(q.id)) ? 'Убрать из закладок' : 'В закладки'}">★</button><button class="ico" data-rep="${q.id}" title="Сообщить об ошибке в вопросе">⚑</button></span>`;
+const qTools = q => `<span class="qtools"><button class="ico ${bookmarks.has(Number(q.id)) ? 'on' : ''}" data-bm="${q.id}" aria-pressed="${bookmarks.has(Number(q.id))}" title="${bookmarks.has(Number(q.id)) ? 'Убрать из закладок' : 'В закладки'}">★</button><button class="ico rep" data-rep="${q.id}" title="Сообщить об ошибке в вопросе" aria-label="Сообщить об ошибке в вопросе">⚑ Ошибка</button></span>`;
 function bindQTools(root, qs) {
   $$('[data-bm]', root).forEach(b => b.onclick = e => { e.stopPropagation(); toggleBookmark(b.dataset.bm, b); });
   $$('[data-rep]', root).forEach(b => b.onclick = e => { e.stopPropagation(); reportDialog(qs.find(q => String(q.id) === b.dataset.rep)); });
@@ -1019,6 +1022,27 @@ function reportDialog(q) {
       const { error } = await sb.from('reports').insert({ user_id: me.id, question_id: q.id, message: m });
       if (error) return toast('Не удалось отправить: ' + error.message);
       close(); toast('Спасибо! Ответ админа появится в «Профиле»'); refreshReports();
+    };
+  });
+}
+
+// Жалоба на сайт: кнопка в шапке, видна в любом разделе. Хранится в ideas (категория bug), ответ админа приходит в «Идеи и жалобы».
+function complainDialog(section) {
+  const place = NAVT[section] || 'Поиск';
+  dialog(`<h2>🚩 Пожаловаться</h2><p class="small muted">Что-то не работает или мешает? Напиши — админ увидит и ответит. Раздел «${esc(place)}» укажем сами.</p>
+    <label for="cmt">Что случилось?</label><textarea id="cmt" maxlength="1800" placeholder="Например: нажимаю кнопку «К колодам», а ничего не происходит">${esc(store.get('tb_cmdraft') || '')}</textarea>
+    <p class="small muted">Ошибка в самом вопросе теста? Быстрее нажать «⚑ Ошибка» рядом с вопросом.</p>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><a class="btn ghost" href="#ideas" data-cmmine style="margin-right:auto">Мои жалобы</a><button class="btn" data-cmsend>Отправить</button></div>`, (d, close) => {
+    const ta = $('#cmt', d);
+    ta.oninput = () => store.set('tb_cmdraft', ta.value);
+    $('[data-cmmine]', d).addEventListener('click', close);
+    $('[data-cmsend]', d).onclick = async e => {
+      const text = ta.value.trim(); if (text.length < 3) return toast('Напиши пару слов, что случилось');
+      const b = e.currentTarget; b.disabled = true;
+      const { error } = await sb.from('ideas').insert({ user_id: me.id, category: 'bug', message: `[${place}] ${text}`, status: 'new' });
+      b.disabled = false;
+      if (error) return toast('Не удалось отправить: ' + error.message);
+      store.del('tb_cmdraft'); close(); toast('Жалоба отправлена. Ответ придёт в раздел «Идеи и жалобы»'); refreshIdeas();
     };
   });
 }
@@ -1152,6 +1176,7 @@ const IC = {
   journal: '<path d="M6 3h10l3 3v15H6z"/><path d="M9.5 10.5l5 5M14.5 10.5l-5 5"/>',
   cards: '<rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/>',
   mat: '<path d="M4 5.5C6.5 4 9 4 12 6c3-2 5.5-2 8-.5V19c-2.5-1.5-5-1.5-8 .5-3-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
   olymp: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
   rating: '<path d="M5 20V12M12 20V5M19 20v-6"/>',
   ai: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
@@ -1201,13 +1226,14 @@ function moreSheet() {
 function shell(active, inner) {
   const pillOn = PILL.includes(active) ? active : 'more';
   app.innerHTML = `<header class="top"><a class="logo" href="#home" aria-label="biodaiyndyq. — на главную">${logoMark(30)}${wordmark()}</a>
-    <div class="tsp"></div>${me ? courseBtn() : ''}${me?.is_admin ? `<a class="tadm" href="#admin">${ico('admin')}<span>Админ</span>${nBadge('admin')}</a>` : ''}<a id="stb" class="stb" href="#timer" hidden title="Таймер учёбы">${ico('timer')}<span></span></a><a class="tsr" href="#search" title="Поиск по вопросам (Ctrl K)">${ico('search')}<span>Найти вопрос или тему</span></a><a class="tbtn tsrb" href="#search" title="Поиск по вопросам (Ctrl K)" aria-label="Поиск по вопросам">${ico('search')}</a>${themeBtn()}</header>
+    <div class="tsp"></div>${me ? `<button class="tcmp" data-complain title="Что-то не работает? Напиши админу">${ico('flag')}<span>Жалоба</span></button>` : ''}${me ? courseBtn() : ''}${me?.is_admin ? `<a class="tadm" href="#admin">${ico('admin')}<span>Админ</span>${nBadge('admin')}</a>` : ''}<a id="stb" class="stb" href="#timer" hidden title="Таймер учёбы">${ico('timer')}<span></span></a><a class="tsr" href="#search" title="Поиск по вопросам (Ctrl K)">${ico('search')}<span>Найти вопрос или тему</span></a><a class="tbtn tsrb" href="#search" title="Поиск по вопросам (Ctrl K)" aria-label="Поиск по вопросам">${ico('search')}</a>${themeBtn()}</header>
   <div class="lay"><aside class="side" aria-label="Разделы"><nav class="rail">${RAIL.map(g => g.map(k => railLink(k, active)).join('')).join('<hr>')}${me?.is_admin ? '<hr>' + railLink('admin', active) : ''}</nav></aside>
   <main><div class="wrap" id="view">${inner}</div></main></div>
   <nav class="pill" aria-label="Разделы">${PILL.map(k => `<a href="#${k}" class="${k === pillOn ? 'on' : ''} ${k === 'tests' ? 'fab' : ''}" ${k === pillOn ? 'aria-current="page"' : ''}><span class="nic">${ico(k === 'tests' ? 'play' : k)}${k === 'journal' ? jBadge() : nBadge(k)}</span><span>${PILLT[k] || NAVT[k]}</span></a>`).join('')}
     <button class="${pillOn === 'more' ? 'on' : ''}" id="pmore"><span class="nic">${ico('more')}${nBadge('more')}</span><span>Ещё</span></button></nav>`;
   $$('[data-theme-btn]').forEach(b => b.onclick = toggleTheme);
   $('#pmore').onclick = moreSheet;
+  $$('[data-complain]').forEach(b => b.onclick = () => complainDialog(active));
   $('#tcrs') && ($('#tcrs').onclick = courseDialog);
   $$('[data-sch]').forEach(b => b.onclick = () => chapterDialog(+b.dataset.sch));
   if (me && stGet()) stTick();
@@ -3581,7 +3607,7 @@ async function adminView() {
        <ol class="small" style="padding-left:20px;line-height:1.6;margin:8px 0 12px"><li>Нажми «Скопировать SQL».</li><li>Открой SQL Editor → вставь → нажми <b>Run</b>.</li><li>Обнови эту страницу — здесь появится загрузка уровней из docx.</li></ol>
        <div class="row"><button class="btn" id="cps2">Скопировать SQL</button><a class="btn sec" href="${sqlEditorUrl()}" target="_blank" rel="noopener">Открыть SQL Editor ↗</a></div>`}</div>
   <div class="sect card"><h2>Жалобы на вопросы</h2><div id="rpl">${loading()}</div></div>
-  <div class="sect card"><h2>💡 Идеи участников</h2><div id="idl">${loading()}</div></div>
+  <div class="sect card"><h2>💡 Идеи и жалобы участников</h2><div id="idl">${loading()}</div></div>
   <div class="sect card"><h2>1. Загрузка глав и туров (.docx)</h2><p class="muted small">Главы: выбери файлы тестбанка, например «28 Протисты.docx». Номер и название главы берутся из имени файла. Ботаника и зоология — так же, номер по книге: «5 Строение цветка.docx»; такие главы сохраняются черновиками. Олимпиадный тур: название берётся из имени файла, например «КБО 2025 — 1 тур.docx». Если в файле есть строки «Ответ: B», ответы подтянутся сами. Повторная загрузка обновит вопросы.</p>
     <div class="row"><select id="ik" class="grow" style="width:auto"><option value="chapter">Главы Кэмпбелла</option><option value="botany">Главы: Ботаника (черновик)</option><option value="zoology">Главы: Зоология (черновик)</option><option value="anatomy">Главы: Анатомия (черновик)</option><option value="olympiad">Олимпиадный тур</option></select>
     <span id="ikl" style="display:none" class="row"><input id="itl" type="number" min="1" max="600" value="100" style="width:90px" aria-label="Минут на тур"><span class="small muted">мин на тур</span></span></div>
@@ -4154,7 +4180,7 @@ async function chapterMaterials(el, chapterId) {
 }
 
 // ================== Идеи участников ==================
-const IDEA_CAT = { feature: ['✨', 'Новая функция'], improve: ['🛠', 'Улучшение'], content: ['📚', 'Вопросы и материалы'], design: ['🎨', 'Дизайн'], bug: ['🐞', 'Что-то сломалось'], other: ['💬', 'Другое'] };
+const IDEA_CAT = { feature: ['✨', 'Новая функция'], improve: ['🛠', 'Улучшение'], content: ['📚', 'Вопросы и материалы'], design: ['🎨', 'Дизайн'], bug: ['🚩', 'Жалоба'], other: ['💬', 'Другое'] };
 const IDEA_ST = { new: ['', 'на рассмотрении'], planned: ['hot', 'в планах'], done: ['ok', 'сделано ✅'], rejected: ['bad', 'не в этот раз'] };
 const ideaUnseen = r => !r.reply_seen_at && (r.reply || r.status !== 'new');
 const ideaDate = d => new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
@@ -4164,7 +4190,7 @@ const ideaTag = s => { const [c, t] = IDEA_ST[s] || IDEA_ST.new; return `<span c
 async function ideasView() {
   const view = shell('ideas', loading());
   let cat = store.get('tb_idcat') || 'feature';
-  view.innerHTML = `<h1>💡 Идеи</h1><p class="muted">Чего не хватает на сайте? Что неудобно? Предложи — идею увидит админ и ответит здесь же.</p>
+  view.innerHTML = `<h1>💡 Идеи и жалобы</h1><p class="muted">Чего не хватает на сайте? Что неудобно? Предложи — идею увидит админ и ответит здесь же.</p>
     <div class="sect card idform"><label style="margin-top:0">О чём идея</label>
       <div class="idcats" role="radiogroup">${Object.entries(IDEA_CAT).map(([k, [e, t]]) => `<button class="chip ${k === cat ? 'on' : ''}" data-cat="${k}" role="radio" aria-checked="${k === cat}">${e} ${t}</button>`).join('')}</div>
       <label for="idt">Твоя идея</label><textarea id="idt" maxlength="2000" placeholder="Например: добавить тёмную тему для карточек, или режим «10 случайных вопросов из всех глав»…"></textarea>
@@ -4223,7 +4249,7 @@ async function ideasAdmin(box) {
         <div class="rmine">${esc(r.message)}</div>
         ${r.reply ? `<div class="rreply"><b>Твой ответ</b> <span class="small muted">· ${r.reply_seen_at ? 'прочитан' : 'ещё не прочитан'}</span><div>${esc(r.reply)}</div></div>` : ''}
         <div class="rans"><div class="tpls">${TPL.map((t, i) => `<button class="chip" data-itpl="${r.id}" data-i="${i}">${esc(t)}</button>`).join('')}</div>
-          <textarea id="ia${r.id}" maxlength="1000" rows="2" placeholder="${r.reply ? 'Новый ответ (заменит старый)…' : 'Ответ автору — он увидит его в разделе «Идеи»'}"></textarea></div>
+          <textarea id="ia${r.id}" maxlength="1000" rows="2" placeholder="${r.reply ? 'Новый ответ (заменит старый)…' : 'Ответ автору — он увидит его в разделе «Идеи и жалобы»'}"></textarea></div>
         <div class="small muted" style="margin-top:8px">Статус:</div>
         <div class="idst">${Object.entries(IDEA_ST).map(([k, [, t]]) => `<button class="chip ${k === r.status ? 'on' : ''}" data-ist="${r.id}" data-s="${k}">${t}</button>`).join('')}</div>
         <div class="row" style="margin-top:8px"><button class="btn sm" data-isend="${r.id}">Отправить ответ</button><button class="btn sm ghost" data-ixdel="${r.id}">Удалить</button></div>
@@ -4430,6 +4456,13 @@ async function boot() {
   refreshJournalBadge(); refreshReports(); refreshMatPend(); refreshIdeas(); refreshTasks();
 }
 addEventListener('hashchange', route);
+// Ссылка на раздел, который уже открыт (например «К колодам» после повторения: адрес и так #cards), не даёт hashchange — перерисовываем сами
+addEventListener('click', e => {
+  if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest?.('a[href^="#"]');
+  if (!a || a.target || a.getAttribute('href').length < 2 || a.getAttribute('href') !== location.hash) return;
+  e.preventDefault(); route(); scrollTo(0, 0);
+});
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { me = null; authView(); } });
 boot();
 }
